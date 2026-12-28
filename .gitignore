@@ -4,8 +4,8 @@ dist
 .DS_Store
 
 # Capacitor native projects (generated locally by `npx cap add android`)
-android/
-ios/
+/android/
+/ios/
 
 # Build outputs
 *.apk
@@ -15,3 +15,6 @@ local.properties
 # Signing keys — never commit these
 *.keystore
 *.jks
+
+# Built by Gradle inside our own plugins
+plugins/*/android/build/
