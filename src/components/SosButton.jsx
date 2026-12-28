@@ -17,8 +17,17 @@ export function useSosTap() {
   return tap
 }
 
-// Screens where a rider is likely to be when they need help quickly.
-const SHOW_ON = /^\/(rides(\/.*)?)?$/
+// The Garage and Speedometer have their own SOS button in the page.
+const SHOW_ON = /^\/rides(\/.*)?$/
+
+export function SosHeaderButton() {
+  const tap = useSosTap()
+  return (
+    <button onClick={tap} aria-label="SOS: text my emergency contacts" className="tap h-11 px-4 rounded-full bg-red-600 text-white font-display font-extrabold text-sm">
+      SOS
+    </button>
+  )
+}
 
 export default function SosButton() {
   const { pathname } = useLocation()

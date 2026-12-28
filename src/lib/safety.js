@@ -113,7 +113,9 @@ class SafetyWeb extends WebPlugin {
   async dismiss() { this.set({ phase: 'idle' }) }
 }
 
-export const RideSafety = registerPlugin('RideSafety', { web: () => new SafetyWeb() })
+// One shared instance. Given a function, Capacitor can build several at once
+// when the first calls overlap, and they would not see each other's state.
+export const RideSafety = registerPlugin('RideSafety', { web: new SafetyWeb() })
 
 // ---- Settings, kept on this phone so they work with no internet ----
 
