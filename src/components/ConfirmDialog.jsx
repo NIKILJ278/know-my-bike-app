@@ -1,4 +1,4 @@
-export default function ConfirmDialog({ title, message, confirmLabel = 'Delete', onConfirm, onCancel, busy }) {
+export default function ConfirmDialog({ title, message, confirmLabel = 'Delete', onConfirm, onCancel, busy, busyLabel = 'Deleting…', danger = true }) {
   return (
     <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/50 px-6 pb-8 sm:pb-0" onClick={onCancel}>
       <div
@@ -14,9 +14,9 @@ export default function ConfirmDialog({ title, message, confirmLabel = 'Delete',
           <button
             onClick={onConfirm}
             disabled={busy}
-            className="tap flex-1 rounded-2xl py-3 font-semibold bg-red-500 text-white disabled:opacity-60"
+            className={`tap flex-1 rounded-2xl py-3 font-semibold disabled:opacity-60 ${danger ? 'bg-red-500 text-white' : 'bg-amber text-ink'}`}
           >
-            {busy ? 'Deleting…' : confirmLabel}
+            {busy ? busyLabel : confirmLabel}
           </button>
         </div>
       </div>

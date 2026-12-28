@@ -11,6 +11,9 @@ import LogExpenseModal from '../components/modals/LogExpenseModal.jsx'
 import LogTripModal from '../components/modals/LogTripModal.jsx'
 import AddReminderModal from '../components/modals/AddReminderModal.jsx'
 import AddBikeModal from '../components/modals/AddBikeModal.jsx'
+import ShareBikeModal from '../components/modals/ShareBikeModal.jsx'
+import BikeInvites from '../components/BikeInvites.jsx'
+import { useBikePeople } from '../hooks/useBikePeople'
 import { formatINR, formatDate } from '../lib/format'
 import { visualFor, barColorFor } from '../lib/categoryVisual'
 import { WrenchIcon } from '../components/icons/Icon.jsx'
@@ -18,7 +21,7 @@ import { BarTrend, LineTrend, DonutBreakdown } from '../components/charts/TrendC
 
 export default function Garage() {
   const { profile, user } = useAuth()
-  const { bikes, activeBike, setActiveBikeId, addBike, updateBike } = useBikes()
+  const { bikes, activeBike, isOwner, setActiveBikeId, addBike, updateBike, refreshBikes } = useBikes()
   const [modal, setModal] = useState(null)
   const budget = activeBike?.monthly_budget ?? null
   const [budgetInput, setBudgetInput] = useState('')
@@ -27,6 +30,10 @@ export default function Garage() {
   const expenses = useTable('expenses', activeBike?.id, { column: 'logged_at', ascending: false })
   const trips = useTable('trips', activeBike?.id, { column: 'logged_at', ascending: false })
   const reminders = useTable('reminders', activeBike?.id, { column: 'created_at', ascending: true })
+
+  const { people, nameOf, invite, remove } = useBikePeople(activeBike?.id)
+  const riders = people.filter((p) => p.role === 'rider' && p.status === 'joined')
+  const ownerName = people.find((p) => p.role === 'owner')?.username
 
   const displayName = profile?.username || user?.user_metadata?.username || user?.email?.split('@')[0] || 'Rider'
 
@@ -117,7 +124,22 @@ export default function Garage() {
         </button>
       </div>
 
+      <BikeInvites />
+
       <BikeHeroCard bike={activeBike} />
+
+      <button onClick={() => setModal('share')} className="tap card w-full flex items-center gap-3 px-4 py-3.5 mb-3 text-left">
+        <PeopleIcon />
+        <span className="flex-1 min-w-0">
+          <span className="block font-semibold text-sm">{isOwner ? 'Share this bike' : 'Shared bike'}</span>
+          <span className="block text-xs text-ink/50 dark:text-white/50 truncate">
+            {!isOwner ? `Owned by ${ownerName || 'another rider'}`
+              : riders.length ? `With ${riders.map((r) => r.username || 'a rider').join(', ')}`
+              : 'Let family or co-riders log on it too'}
+          </span>
+        </span>
+        <ChevronIcon />
+      </button>
 
       <Link
         to="/speedometer"
@@ -135,6 +157,7 @@ export default function Garage() {
 
       <div className="grid grid-cols-2 gap-3 mb-4">
         <button
+          disabled={!isOwner}
           onClick={() => { setBudgetInput(budget ? String(budget) : ''); setModal('budget') }}
           className="card p-4 text-left tap"
         >
@@ -153,7 +176,7 @@ export default function Garage() {
               </p>
             </>
           ) : (
-            <p className="text-sm text-ink/50 dark:text-white/50 mt-1">Fuel {formatINR(monthFuel)} · tap to set a budget</p>
+            <p className="text-sm text-ink/50 dark:text-white/50 mt-1">Fuel {formatINR(monthFuel)}{isOwner ? ' · tap to set a budget' : ''}</p>
           )}
         </button>
         <div className="rounded-2xl bg-ink dark:bg-surface-darkmuted p-4 text-white">
@@ -184,11 +207,11 @@ export default function Garage() {
         </div>
       )}
 
-      <div className="grid grid-cols-4 gap-2 mb-8">
+      <div className={`grid gap-2 mb-8 ${isOwner ? 'grid-cols-4' : 'grid-cols-3'}`}>
         <QuickAction label="Log Fuel" onClick={() => setModal('fuel')} icon={<FuelIcon />} />
         <QuickAction label="Expense" onClick={() => setModal('expense')} icon={<ExpenseIcon />} />
         <QuickAction label="Trip" onClick={() => setModal('trip')} icon={<TripIcon />} />
-        <QuickAction label="Reminder" onClick={() => setModal('reminder')} icon={<ReminderIcon />} />
+        {isOwner && <QuickAction label="Reminder" onClick={() => setModal('reminder')} icon={<ReminderIcon />} />}
       </div>
 
       {reminders.rows.length > 0 && (
@@ -226,7 +249,7 @@ export default function Garage() {
                 <div className={`w-11 h-11 rounded-xl ${v.bg} flex items-center justify-center`}><v.icon size={19} className={v.tint} /></div>
                 <div className="flex-1 min-w-0">
                   <p className="font-semibold truncate">{r.title}</p>
-                  <p className="text-sm text-ink/50 dark:text-white/50">{formatDate(r.date)} · {r.category}</p>
+                  <p className="text-sm text-ink/50 dark:text-white/50">{formatDate(r.date)} · {r.category}{nameOf(r.logged_by) ? ` · ${nameOf(r.logged_by)}` : ''}</p>
                 </div>
                 <p className="font-bold">{formatINR(r.amount)}</p>
               </div>
@@ -249,6 +272,12 @@ export default function Garage() {
       )}
       {modal === 'addBike' && (
         <AddBikeModal onClose={closeModal} onSave={(row) => addBike(row)} />
+      )}
+      {modal === 'share' && (
+        <ShareBikeModal
+          bikeName={activeBike.name} isOwner={isOwner} people={people}
+          onInvite={invite} onRemove={remove} onLeft={() => { closeModal(); refreshBikes() }} onClose={closeModal}
+        />
       )}
       {modal === 'budget' && (
         <Sheet title="Monthly budget" subtitle={`For ${activeBike.name}`} onClose={closeModal}>
@@ -287,6 +316,7 @@ function FuelIcon() { return <svg width="20" height="20" viewBox="0 0 24 24" fil
 function ExpenseIcon() { return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="6" width="20" height="12" rx="2" /><circle cx="12" cy="12" r="2" /><path d="M6 6v0M18 18v0" /></svg> }
 function TripIcon() { return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="6" cy="6" r="2" /><circle cx="18" cy="18" r="2" /><path d="M8 6h8a2 2 0 0 1 2 2v8" strokeDasharray="3 3" /></svg> }
 function ReminderIcon() { return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 0 1-3.4 0" /><circle cx="18" cy="6" r="3" fill="currentColor" stroke="none" /></svg> }
+function PeopleIcon() { return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.6A6.5 6.5 0 0 1 21.5 20" /></svg> }
 function SpeedoIcon() { return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#12141C" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3a9 9 0 1 0 9 9" /><path d="M12 12 17 7" /><circle cx="12" cy="12" r="1.4" fill="#12141C" stroke="none" /></svg> }
 function ChevronIcon() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="opacity-40"><path d="m9 6 6 6-6 6" /></svg> }
 function PlusIcon() { return <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M5 12h14" /></svg> }

@@ -3,7 +3,7 @@ import { supabase, freshChannel } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
 
 export function useRides() {
-  const { user } = useAuth()
+  const { user, profile } = useAuth()
   const [rides, setRides] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -33,7 +33,7 @@ export function useRides() {
   const startRide = async (name) => {
     const { data: ride, error } = await supabase.from('rides').insert({ host_id: user.id, name }).select().single()
     if (error) return { error }
-    const { error: memberError } = await supabase.from('ride_members').insert({ ride_id: ride.id, user_id: user.id, username: 'You', status: 'joined' })
+    const { error: memberError } = await supabase.from('ride_members').insert({ ride_id: ride.id, user_id: user.id, username: profile?.username || user.email?.split('@')[0] || 'Rider', status: 'joined' })
     if (memberError) return { error: memberError }
     refresh()
     return { data: ride }

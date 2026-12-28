@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useCallback } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react'
 import { supabase, freshChannel } from '../lib/supabaseClient'
 import { useAuth } from './AuthContext'
 
@@ -19,11 +19,15 @@ export function BikeProvider({ children }) {
   const [bikes, setBikes] = useState(readBikesCache)
   const [activeBikeId, setActiveBikeId] = useState(() => localStorage.getItem('know-my-bike-active-bike'))
   const [loading, setLoading] = useState(true)
+  const loadedFor = useRef(null)
 
   const refreshBikes = useCallback(async () => {
     if (authLoading) return // auth session hasn't resolved yet — don't decide anything early
-    if (!user) { setBikes([]); setLoading(false); return }
-    setLoading(true)
+    if (!user) { loadedFor.current = null; setBikes([]); setLoading(false); return }
+    // Only the first load shows the splash screen. Showing it for every
+    // background refresh would close whatever form the rider has open.
+    if (loadedFor.current !== user.id) setLoading(true)
+    loadedFor.current = user.id
     try {
       const { data, error } = await supabase
         .from('bikes')
@@ -48,12 +52,13 @@ export function BikeProvider({ children }) {
 
   useEffect(() => { refreshBikes() }, [refreshBikes])
 
-  // Realtime: keep garage in sync across devices/tabs
+  // Realtime: keep garage in sync across devices/tabs. Not filtered by owner,
+  // so shared bikes update too; row level security limits what arrives.
   useEffect(() => {
     if (!user) return
     const channel = freshChannel('bikes-realtime')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'bikes', filter: `owner_id=eq.${user.id}` },
-        () => refreshBikes())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'bikes' }, () => refreshBikes())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'bike_riders' }, () => refreshBikes())
       .subscribe()
     return () => { supabase.removeChannel(channel) }
   }, [user, refreshBikes])
@@ -63,6 +68,8 @@ export function BikeProvider({ children }) {
   }, [activeBikeId])
 
   const activeBike = bikes.find((b) => b.id === activeBikeId) || bikes[0] || null
+
+  const isOwner = !!activeBike && activeBike.owner_id === user?.id
 
   const addBike = async (bike) => {
     const { data, error } = await supabase
@@ -101,7 +108,7 @@ export function BikeProvider({ children }) {
     return { error }
   }
 
-  const value = { bikes, activeBike, activeBikeId, setActiveBikeId, addBike, updateBike, deleteBike, loading, refreshBikes }
+  const value = { bikes, activeBike, isOwner, activeBikeId, setActiveBikeId, addBike, updateBike, deleteBike, loading, refreshBikes }
   return <BikeContext.Provider value={value}>{children}</BikeContext.Provider>
 }
 
