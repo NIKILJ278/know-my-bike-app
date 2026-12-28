@@ -23,6 +23,7 @@ function paletteFor(name = '') {
 export default function BikeHeroCard({ bike }) {
   const { user } = useAuth()
   const { updateBike } = useBikes()
+  const isOwner = bike.owner_id === user?.id
   const [uploading, setUploading] = useState(false)
 
   const choosePhoto = async () => {
@@ -57,9 +58,11 @@ export default function BikeHeroCard({ bike }) {
         {bike.make && (
           <span className="absolute top-4 left-4 bg-white/90 text-ink text-xs font-semibold px-3 py-1 rounded-full">{bike.make.split(' ')[0]}</span>
         )}
-        <button onClick={choosePhoto} className="tap absolute top-4 right-4 bg-black/50 text-white text-xs font-semibold px-3 py-1.5 rounded-full">
-          {uploading ? 'Uploading…' : 'Change photo'}
-        </button>
+        {isOwner && (
+          <button onClick={choosePhoto} className="tap absolute top-4 right-4 bg-black/50 text-white text-xs font-semibold px-3 py-1.5 rounded-full">
+            {uploading ? 'Uploading…' : 'Change photo'}
+          </button>
+        )}
         <CardBody bike={bike} light />
       </div>
     )
@@ -75,9 +78,11 @@ export default function BikeHeroCard({ bike }) {
       {bike.make && (
         <span className="absolute top-4 left-4 bg-white/12 backdrop-blur text-white text-xs font-semibold px-3 py-1 rounded-full border border-white/20">{bike.make.split(' ')[0]}</span>
       )}
-      <button onClick={choosePhoto} className="tap absolute top-4 right-4 bg-white/12 backdrop-blur text-white text-xs font-semibold px-3 py-1.5 rounded-full border border-white/20 flex items-center gap-1.5">
-        <CameraIcon /> {uploading ? 'Uploading…' : 'Add photo'}
-      </button>
+      {isOwner && (
+        <button onClick={choosePhoto} className="tap absolute top-4 right-4 bg-white/12 backdrop-blur text-white text-xs font-semibold px-3 py-1.5 rounded-full border border-white/20 flex items-center gap-1.5">
+          <CameraIcon /> {uploading ? 'Uploading…' : 'Add photo'}
+        </button>
+      )}
       <CardBody bike={bike} light accent={accent} />
     </div>
   )

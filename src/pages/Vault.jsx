@@ -15,11 +15,25 @@ const DOC_TINT = {
 }
 
 export default function Vault() {
-  const { activeBike } = useBikes()
+  const { activeBike, isOwner } = useBikes()
   const docs = useTable('documents', activeBike?.id)
   const [showModal, setShowModal] = useState(false)
 
   if (!activeBike) return null
+
+  if (!isOwner) {
+    return (
+      <div className="px-6 pt-14">
+        <h1 className="text-2xl font-display font-extrabold">Vault</h1>
+        <p className="text-ink/50 dark:text-white/50">{activeBike.name}</p>
+        <div className="flex flex-col items-center text-center py-16">
+          <div className="w-20 h-20 rounded-full bg-surface-muted dark:bg-surface-darkmuted flex items-center justify-center mb-4"><LockIcon size={28} className="text-ink/50 dark:text-white/50" /></div>
+          <p className="font-bold text-lg mb-1">Only the owner can open this</p>
+          <p className="text-ink/50 dark:text-white/50">Documents for a shared bike stay private to its owner. Switch to your own bike in the Garage to see your vault.</p>
+        </div>
+      </div>
+    )
+  }
 
   const summary = docs.rows.reduce(
     (acc, d) => {
