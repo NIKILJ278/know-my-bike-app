@@ -4,6 +4,7 @@ import { useBikes } from '../context/BikeContext'
 import { useUserReport } from '../hooks/useUserReport'
 import ThemeToggle from '../components/ThemeToggle.jsx'
 import { formatINR, formatDate, daysUntil } from '../lib/format'
+import { formatOdometer } from '../lib/odometer'
 import { barColorFor } from '../lib/categoryVisual'
 import BikeLogo from '../components/BikeLogo.jsx'
 
@@ -339,7 +340,7 @@ export default function Profile() {
                   <div className="flex-1 min-w-0">
                     <p className="font-semibold truncate">{b.name}</p>
                     <p className="text-sm text-ink/50 dark:text-white/50 truncate">
-                      {b.make ? `${b.make} · ` : ''}{Number(b.odometer_km || 0).toLocaleString('en-IN')} km
+                      {b.make ? `${b.make} · ` : ''}{formatOdometer(b)}
                       {b.avg_mileage ? ` · ${b.avg_mileage} km/l` : ''}
                     </p>
                   </div>

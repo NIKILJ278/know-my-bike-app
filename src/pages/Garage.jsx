@@ -11,6 +11,9 @@ import LogExpenseModal from '../components/modals/LogExpenseModal.jsx'
 import LogTripModal from '../components/modals/LogTripModal.jsx'
 import AddReminderModal from '../components/modals/AddReminderModal.jsx'
 import AddBikeModal from '../components/modals/AddBikeModal.jsx'
+import UpdateOdometerModal from '../components/modals/UpdateOdometerModal.jsx'
+import MileageSheet from '../components/modals/MileageSheet.jsx'
+import { computeMileage } from '../lib/mileage'
 import { formatINR, formatDate } from '../lib/format'
 import { visualFor, barColorFor } from '../lib/categoryVisual'
 import { WrenchIcon } from '../components/icons/Icon.jsx'
@@ -18,7 +21,7 @@ import { BarTrend, LineTrend, DonutBreakdown } from '../components/charts/TrendC
 
 export default function Garage() {
   const { profile, user } = useAuth()
-  const { bikes, activeBike, setActiveBikeId, addBike, updateBike } = useBikes()
+  const { bikes, activeBike, setActiveBikeId, addBike, updateBike, addOdometerReading, refreshBikes } = useBikes()
   const [modal, setModal] = useState(null)
   const budget = activeBike?.monthly_budget ?? null
   const [budgetInput, setBudgetInput] = useState('')
@@ -58,6 +61,8 @@ export default function Garage() {
     return months
   }, [fuel.rows, expenses.rows])
 
+  const mileage = useMemo(() => computeMileage(fuel.rows), [fuel.rows])
+
   const mileageTrend = useMemo(() => {
     return fuel.rows
       .filter((r) => r.mileage)
@@ -88,6 +93,12 @@ export default function Garage() {
   if (!activeBike) return null
 
   const closeModal = () => setModal(null)
+  // Saving these changes the bike's odometer and mileage in the database.
+  const saveAndRefresh = (table) => async (row) => {
+    const result = await table.add(row)
+    if (!result.error) refreshBikes()
+    return result
+  }
 
   return (
     <div className="px-6 pt-14">
@@ -117,7 +128,7 @@ export default function Garage() {
         </button>
       </div>
 
-      <BikeHeroCard bike={activeBike} />
+      <BikeHeroCard bike={activeBike} mileage={mileage} onOdometer={() => setModal('odometer')} onMileage={() => setModal('mileage')} />
 
       <Link
         to="/speedometer"
@@ -128,7 +139,7 @@ export default function Garage() {
         </span>
         <span className="flex-1 text-left">
           <span className="block font-semibold text-sm">Speedometer</span>
-          <span className="block text-xs opacity-60">Live GPS speed for this ride</span>
+          <span className="block text-xs opacity-60">Live GPS speed and odometer</span>
         </span>
         <ChevronIcon />
       </Link>
@@ -236,13 +247,19 @@ export default function Garage() {
       </section>
 
       {modal === 'fuel' && (
-        <LogFuelModal bikeName={activeBike.name} tankCapacity={activeBike.tank_capacity_l} onSaveTankCapacity={(v) => updateBike(activeBike.id, { tank_capacity_l: v })} onClose={closeModal} onSave={(row) => fuel.add(row)} />
+        <LogFuelModal bikeName={activeBike.name} fills={fuel.rows} tankCapacity={activeBike.tank_capacity_l} onSaveTankCapacity={(v) => updateBike(activeBike.id, { tank_capacity_l: v })} onClose={closeModal} onSave={saveAndRefresh(fuel)} />
       )}
       {modal === 'expense' && (
         <LogExpenseModal bikeName={activeBike.name} onClose={closeModal} onSave={(row) => expenses.add(row)} />
       )}
       {modal === 'trip' && (
-        <LogTripModal bikeName={activeBike.name} startOdometer={activeBike.odometer_km} onClose={closeModal} onSave={(row) => trips.add(row)} />
+        <LogTripModal bikeName={activeBike.name} startOdometer={activeBike.odometer_km} onClose={closeModal} onSave={saveAndRefresh(trips)} />
+      )}
+      {modal === 'odometer' && (
+        <UpdateOdometerModal bike={activeBike} onClose={closeModal} onSave={(km) => addOdometerReading(activeBike.id, km)} />
+      )}
+      {modal === 'mileage' && (
+        <MileageSheet bikeName={activeBike.name} mileage={mileage} onClose={closeModal} />
       )}
       {modal === 'reminder' && (
         <AddReminderModal bikeName={activeBike.name} onClose={closeModal} onSave={(row) => reminders.add(row)} />

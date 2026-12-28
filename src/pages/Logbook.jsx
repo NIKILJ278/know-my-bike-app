@@ -13,7 +13,7 @@ import { exportToCSV } from '../lib/exportCSV'
 const TABS = ['Expenses', 'Fuel', 'Trips']
 
 export default function Logbook() {
-  const { activeBike, updateBike } = useBikes()
+  const { activeBike, updateBike, refreshBikes } = useBikes()
   const [tab, setTab] = useState('Expenses')
   const [filter, setFilter] = useState('All')
   const [query, setQuery] = useState('')
@@ -62,9 +62,17 @@ export default function Logbook() {
     })
   }
 
+  // Fuel and trip changes move the bike's odometer and mileage in the database.
+  const saved = async (request) => {
+    const result = await request
+    if (!result.error) refreshBikes()
+    return result
+  }
+
   const runDelete = async () => {
     setDeleting(true)
     await Promise.all(Array.from(selected).map((id) => tableForTab.remove(id)))
+    if (tab !== 'Expenses') refreshBikes()
     setDeleting(false)
     setConfirmOpen(false)
     exitSelectMode()
@@ -208,20 +216,20 @@ export default function Logbook() {
         <LogExpenseModal bikeName={activeBike.name} onClose={() => setShowModal(false)} onSave={(row) => expenses.add(row)} />
       )}
       {showModal && tab === 'Fuel' && (
-        <LogFuelModal bikeName={activeBike.name} tankCapacity={activeBike.tank_capacity_l} onSaveTankCapacity={(v) => updateBike(activeBike.id, { tank_capacity_l: v })} onClose={() => setShowModal(false)} onSave={(row) => fuel.add(row)} />
+        <LogFuelModal bikeName={activeBike.name} fills={fuel.rows} tankCapacity={activeBike.tank_capacity_l} onSaveTankCapacity={(v) => updateBike(activeBike.id, { tank_capacity_l: v })} onClose={() => setShowModal(false)} onSave={(row) => saved(fuel.add(row))} />
       )}
       {showModal && tab === 'Trips' && (
-        <LogTripModal bikeName={activeBike.name} startOdometer={activeBike.odometer_km} onClose={() => setShowModal(false)} onSave={(row) => trips.add(row)} />
+        <LogTripModal bikeName={activeBike.name} startOdometer={activeBike.odometer_km} onClose={() => setShowModal(false)} onSave={(row) => saved(trips.add(row))} />
       )}
 
       {editingRow && tab === 'Expenses' && (
         <LogExpenseModal bikeName={activeBike.name} initial={editingRow} onClose={() => setEditingRow(null)} onSave={(patch) => expenses.update(editingRow.id, patch)} />
       )}
       {editingRow && tab === 'Fuel' && (
-        <LogFuelModal bikeName={activeBike.name} tankCapacity={activeBike.tank_capacity_l} onSaveTankCapacity={(v) => updateBike(activeBike.id, { tank_capacity_l: v })} initial={editingRow} onClose={() => setEditingRow(null)} onSave={(patch) => fuel.update(editingRow.id, patch)} />
+        <LogFuelModal bikeName={activeBike.name} fills={fuel.rows} tankCapacity={activeBike.tank_capacity_l} onSaveTankCapacity={(v) => updateBike(activeBike.id, { tank_capacity_l: v })} initial={editingRow} onClose={() => setEditingRow(null)} onSave={(patch) => saved(fuel.update(editingRow.id, patch))} />
       )}
       {editingRow && tab === 'Trips' && (
-        <LogTripModal bikeName={activeBike.name} startOdometer={activeBike.odometer_km} initial={editingRow} onClose={() => setEditingRow(null)} onSave={(patch) => trips.update(editingRow.id, patch)} />
+        <LogTripModal bikeName={activeBike.name} startOdometer={activeBike.odometer_km} initial={editingRow} onClose={() => setEditingRow(null)} onSave={(patch) => saved(trips.update(editingRow.id, patch))} />
       )}
     </div>
   )

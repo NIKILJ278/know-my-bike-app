@@ -1,5 +1,6 @@
 import { Geolocation } from '@capacitor/geolocation'
 import { Capacitor } from '@capacitor/core'
+import { haversineKm } from './geo.js'
 
 /**
  * Starts watching the device's GPS and calls onUpdate with the current
@@ -8,16 +9,6 @@ import { Capacitor } from '@capacitor/core'
  * null when stationary, which is expected, not a bug. Returns a stop()
  * function to end tracking.
  */
-const toRad = (deg) => (deg * Math.PI) / 180
-
-function haversineKm(lat1, lon1, lat2, lon2) {
-  const R = 6371
-  const dLat = toRad(lat2 - lat1)
-  const dLon = toRad(lon2 - lon1)
-  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2
-  return 2 * R * Math.asin(Math.sqrt(a))
-}
-
 /**
  * Turns a raw GPS fix into a speed reading, filling in the gaps that make
  * coords.speed feel slow/unresponsive on its own:
