@@ -5,6 +5,7 @@ import App from './App.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { ThemeProvider } from './context/ThemeContext.jsx'
 import { AuthProvider } from './context/AuthContext.jsx'
+import { SafetyProvider } from './context/SafetyContext.jsx'
 import { BikeProvider } from './context/BikeContext.jsx'
 import './styles/index.css'
 import 'leaflet/dist/leaflet.css'
@@ -27,7 +28,9 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         <ThemeProvider>
           <AuthProvider>
             <BikeProvider>
-              <App />
+              <SafetyProvider>
+                <App />
+              </SafetyProvider>
             </BikeProvider>
           </AuthProvider>
         </ThemeProvider>

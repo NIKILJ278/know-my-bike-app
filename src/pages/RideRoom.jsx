@@ -2,6 +2,7 @@ import { Browser } from '@capacitor/browser'
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { useAutoCrashDetection } from '../context/SafetyContext'
 import { useRide } from '../hooks/useRides'
 import { useRideCall } from '../hooks/useRideCall'
 import RideMap from '../components/RideMap.jsx'
@@ -22,6 +23,7 @@ export default function RideRoom() {
   const { ride, members, stops, myMembership, loading, error, inviteByPhoneOrCode, respondToInvite, addStop, removeStop, setStatus } = useRide(id)
   const username = profile?.username || user?.email?.split('@')[0] || 'Rider'
   const call = useRideCall(id, user?.id, username)
+  useAutoCrashDetection(ride?.status === 'active' && myMembership?.status === 'joined')
 
   const [showInvite, setShowInvite] = useState(false)
   const [showAddStop, setShowAddStop] = useState(false)
@@ -86,7 +88,7 @@ export default function RideRoom() {
   }
 
   return (
-    <div className="px-6 pt-14 pb-32">
+    <div className="px-6 pt-14 pb-52">
       <div className="flex items-start justify-between mb-2">
         <button onClick={() => navigate('/rides')} className="text-sm font-semibold text-ink/50 dark:text-white/50 flex items-center gap-1">
           <BackIcon /> Rides

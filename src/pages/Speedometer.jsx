@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useSosTap } from '../components/SosButton.jsx'
+import { useAutoCrashDetection, useSafety } from '../context/SafetyContext'
 import { watchSpeed, watchHeading, requestHeadingPermission } from '../lib/location'
 
 const MAX_GAUGE = 160 // km/h — sweep maxes out here, matches typical bike dashboards
@@ -9,6 +11,9 @@ const headingLabel = (deg) => CARDINALS[Math.round(deg / 45) % 8]
 
 export default function Speedometer() {
   const navigate = useNavigate()
+  const tapSos = useSosTap()
+  const { state: safety } = useSafety()
+  useAutoCrashDetection()
   // `speed` is the raw target value from GPS; `displaySpeed` is what's
   // actually rendered, animated smoothly toward `speed` every frame so the
   // needle/number feel instantly responsive instead of snapping in
@@ -147,6 +152,13 @@ export default function Speedometer() {
             <Compass heading={displayHeading} rawHeading={heading} />
           )}
         </div>
+
+        <button onClick={tapSos} aria-label="SOS: text my emergency contacts" className="tap w-full max-w-xs mt-6 rounded-2xl bg-red-600 font-display font-extrabold text-lg py-4">
+          SOS
+        </button>
+        {safety.guard && (
+          <button onClick={() => navigate('/safety')} className="text-sm font-semibold text-white/70 mt-3">Crash detection is on</button>
+        )}
 
         {error && (
           <p className="text-sm text-red-400 mt-6 text-center max-w-xs">{error}</p>
