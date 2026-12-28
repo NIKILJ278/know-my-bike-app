@@ -1,18 +1,29 @@
 import { Browser } from '@capacitor/browser'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useRide } from '../hooks/useRides'
+import { useLiveRide } from '../context/LiveRideContext'
+import { useRidePositions } from '../hooks/useRidePositions'
 import { useRideCall } from '../hooks/useRideCall'
 import RideMap from '../components/RideMap.jsx'
 import AddStopModal from '../components/modals/AddStopModal.jsx'
 import InviteMemberModal from '../components/modals/InviteMemberModal.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import { navigateToStops } from '../lib/location'
+import { computeStandings, formatKm, nextStop, BEHIND_KM, STALE_MS } from '../lib/rideStandings'
 import BikeLogo from '../components/BikeLogo.jsx'
 import { WarningIcon } from '../components/icons/Icon.jsx'
 
 const STATUS_LABEL = { invited: 'Invited', joined: 'Joined', declined: 'Declined' }
+
+const RIDER_COLOR = { me: '#3B82F6', ok: '#16A34A', behind: '#DC2626', stale: '#6B7280' }
+
+function agoLabel(ms) {
+  const min = Math.floor(ms / 60_000)
+  if (min < 1) return 'under a minute ago'
+  return min < 60 ? `${min} min ago` : `${Math.floor(min / 60)} h ago`
+}
 
 export default function RideRoom() {
   const { id } = useParams()
@@ -22,6 +33,48 @@ export default function RideRoom() {
   const { ride, members, stops, myMembership, loading, error, inviteByPhoneOrCode, respondToInvite, addStop, removeStop, setStatus } = useRide(id)
   const username = profile?.username || user?.email?.split('@')[0] || 'Rider'
   const call = useRideCall(id, user?.id, username)
+
+  const live = useLiveRide()
+  const sharingHere = live.rideId === id
+  // While sharing, the app-wide provider already follows this ride.
+  const viewed = useRidePositions(sharingHere ? null : id, 'page')
+  const positions = sharingHere ? live.positions : viewed.positions
+  const [now, setNow] = useState(() => Date.now())
+  const [startingShare, setStartingShare] = useState(false)
+  const [confirmEnd, setConfirmEnd] = useState(false)
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 15_000)
+    return () => clearInterval(timer)
+  }, [])
+
+  const axisRef = useRef(null)
+  const riders = useMemo(() => {
+    const list = Object.values(positions).filter((p) => members.some((m) => m.user_id === p.userId && m.status === 'joined'))
+    const at = Math.max(now, ...list.map((p) => p.seenAt))
+    const isStale = (p) => at - p.seenAt >= STALE_MS
+    const { ordered, leaderId, gaps, axis } = computeStandings(list.filter((p) => !isStale(p)), stops, axisRef.current)
+    axisRef.current = axis
+    return list.map((p) => {
+      const stale = isStale(p)
+      const gap = gaps[p.userId]
+      const isMe = p.userId === user.id
+      const isBehind = !stale && (gap >= BEHIND_KM || (sharingHere && live.behind.has(p.userId)))
+      let place = ''
+      if (stale) place = `Last seen ${agoLabel(at - p.seenAt)}`
+      else if (list.length > 1 && p.userId === leaderId) place = ordered ? 'In front' : 'With the group'
+      else if (list.length > 1 && gap != null) place = `${formatKm(gap)} ${ordered ? 'behind' : 'from the group'}`
+      const speed = !stale && p.speedKmh != null ? `${Math.round(p.speedKmh)} km/h` : ''
+      return {
+        ...p,
+        stale,
+        isBehind,
+        name: isMe ? 'You' : members.find((m) => m.user_id === p.userId)?.username || 'Rider',
+        color: stale ? RIDER_COLOR.stale : isBehind ? RIDER_COLOR.behind : isMe ? RIDER_COLOR.me : RIDER_COLOR.ok,
+        detail: [place, speed].filter(Boolean).join(' · ') || 'Live now',
+      }
+    })
+  }, [positions, members, stops, now, user?.id, sharingHere, live.behind])
 
   const [showInvite, setShowInvite] = useState(false)
   const [showAddStop, setShowAddStop] = useState(false)
@@ -76,8 +129,27 @@ export default function RideRoom() {
   }
 
   const startRideIfNeeded = async () => {
-    if (ride.status === 'planning') await setStatus('active')
+    if (ride.status !== 'planning') return {}
+    return setStatus('active')
   }
+
+  const startSharing = async () => {
+    setStartingShare(true)
+    const { error: startError } = await startRideIfNeeded()
+    if (startError) live.setError('Could not start the ride. Check your connection and try again.')
+    else await live.startSharing(ride)
+    setStartingShare(false)
+  }
+
+  const endRide = async () => {
+    setConfirmEnd(false)
+    const { error: endError } = await setStatus('ended')
+    if (endError) live.setError('Could not end the ride. Check your connection and try again.')
+    else if (sharingHere) await live.stopSharing()
+  }
+
+  const me = riders.find((r) => r.userId === user.id && !r.stale)
+  const upNext = me ? nextStop(me, stops) : null
 
   const handleConnect = async () => {
     await startRideIfNeeded()
@@ -107,6 +179,7 @@ export default function RideRoom() {
         <div className="flex flex-col gap-2">
           {members.map((m) => {
             const isMe = m.user_id === user.id
+            const rider = riders.find((r) => r.userId === m.user_id)
             const inCallNow = call.peers.some((p) => p.userId === m.user_id) || (isMe && call.inCall)
             return (
               <div key={m.id} className="card px-4 py-3 flex items-center gap-3">
@@ -116,6 +189,9 @@ export default function RideRoom() {
                 <div className="flex-1 min-w-0">
                   <p className="font-semibold truncate">{isMe ? `${m.username || 'You'} (You)` : m.username}</p>
                   <p className="text-xs text-ink/50 dark:text-white/50">{STATUS_LABEL[m.status]}{inCallNow ? ' · On call' : ''}</p>
+                  {rider && (
+                    <p className={`text-xs font-semibold mt-0.5 ${rider.isBehind ? 'text-red-600 dark:text-red-400' : rider.stale ? 'text-ink/50 dark:text-white/50' : 'text-green-700 dark:text-green-400'}`}>{rider.detail}</p>
+                  )}
                 </div>
                 {inCallNow && <span className="w-2 h-2 rounded-full bg-green-500 shrink-0" />}
               </div>
@@ -134,13 +210,50 @@ export default function RideRoom() {
         )}
       </section>
 
+      {/* Live location */}
+      {hasJoined && ride.status !== 'ended' && (
+        <section className="mb-6">
+          <div className="card p-4">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-semibold">{sharingHere ? 'Sharing your live location' : 'Live location'}</p>
+                <p className="text-xs text-ink/60 dark:text-white/60 mt-0.5">
+                  {sharingHere
+                    ? `You get an alert if someone falls ${BEHIND_KM} km behind.`
+                    : 'Only riders who joined this ride can see you. Turn it off any time.'}
+                </p>
+              </div>
+              <button
+                onClick={() => (sharingHere ? live.stopSharing() : startSharing())}
+                disabled={startingShare}
+                className={`tap shrink-0 font-semibold text-sm px-4 py-2.5 rounded-full disabled:opacity-60 ${sharingHere ? 'border border-black/15 dark:border-white/20' : 'bg-amber text-ink'}`}
+              >
+                {sharingHere ? 'Stop' : startingShare ? 'Starting…' : 'Share'}
+              </button>
+            </div>
+            {!sharingHere && live.rideId && (
+              <p className="text-xs text-ink/60 dark:text-white/60 mt-2">You're sharing on “{live.rideName}” now. Sharing here will switch to this ride.</p>
+            )}
+            {upNext && (
+              <p className="text-sm mt-3 pt-3 border-t border-black/5 dark:border-white/10">
+                Next stop: <span className="font-semibold">{upNext.stop.label}</span>, {formatKm(upNext.km)} in a straight line
+              </p>
+            )}
+            {live.error && <p role="status" className="text-sm text-red-600 dark:text-red-400 mt-3">{live.error}</p>}
+          </div>
+          {isHost && ride.status === 'active' && (
+            <button onClick={() => setConfirmEnd(true)} className="tap text-sm font-semibold text-red-600 dark:text-red-400 mt-3 px-1 py-1">End ride for everyone</button>
+          )}
+        </section>
+      )}
+
       {/* Map + stops */}
       <section className="mb-6">
         <div className="flex items-center justify-between mb-3">
           <h3 className="font-display font-bold">Route</h3>
           <button onClick={() => { setPendingPin(null); setShowAddStop(true) }} className="text-sm font-semibold text-amber-dark dark:text-amber">+ Add stop</button>
         </div>
-        <RideMap stops={stops} onMapClick={handleMapClick} autoLocate />
+        <RideMap stops={stops} riders={riders} onMapClick={handleMapClick} autoLocate />
         <p className="text-xs text-ink/40 dark:text-white/40 mt-2">Tap the map to drop a pin, search in Add Stop, or use the locate button to find yourself. Free OpenStreetMap — no account needed.</p>
 
         {stops.length > 0 && (
@@ -216,6 +329,15 @@ export default function RideRoom() {
       )}
       {showAddStop && (
         <AddStopModal onClose={() => { setShowAddStop(false); setPendingPin(null) }} onAdd={addStop} presetCoords={pendingPin} />
+      )}
+      {confirmEnd && (
+        <ConfirmDialog
+          title="End this ride?"
+          message="Location sharing stops for everyone and live positions are deleted. Stops and members stay."
+          confirmLabel="End ride"
+          onCancel={() => setConfirmEnd(false)}
+          onConfirm={endRide}
+        />
       )}
       {removeConfirm && (
         <ConfirmDialog

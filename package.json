@@ -7,11 +7,13 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "test": "node --test src/",
     "android:add": "node ./node_modules/@capacitor/cli/bin/capacitor add android && node scripts/add-oauth-redirect.cjs && node scripts/add-mic-permission.cjs && node scripts/add-location-permission.cjs && npx @capacitor/assets generate --android",
     "android:sync": "npm run build && node ./node_modules/@capacitor/cli/bin/capacitor sync android",
     "android:open": "node ./node_modules/@capacitor/cli/bin/capacitor open android"
   },
   "dependencies": {
+    "@capacitor-community/background-geolocation": "^1.2.26",
     "@capacitor/app": "^6.0.2",
     "@capacitor/browser": "^6.0.4",
     "@capacitor/camera": "^6.1.2",

@@ -14,6 +14,7 @@ import Rides from './pages/Rides.jsx'
 import RideRoom from './pages/RideRoom.jsx'
 import Speedometer from './pages/Speedometer.jsx'
 import GlobalRingOverlay from './components/GlobalRingOverlay.jsx'
+import LiveRideAlerts from './components/LiveRideAlerts.jsx'
 import Wordmark from './components/Wordmark.jsx'
 import { useBikes } from './context/BikeContext'
 
@@ -44,6 +45,8 @@ export default function App() {
   if (loading) return <Splash />
 
   return (
+    <>
+    <LiveRideAlerts />
     <Routes>
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
       <Route path="/signup" element={user ? <Navigate to="/" replace /> : <Signup />} />
@@ -77,5 +80,6 @@ export default function App() {
       />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </>
   )
 }
