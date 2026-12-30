@@ -1,0 +1,70 @@
+2026-12-30 06:10:16.355 App[7202:28838] DiskCookieStorage changing policy from 2 to 0, cookie file: file:///Users/runner/Library/Developer/CoreSimulator/Devices/06AAB959-2B6C-4DF0-98E2-359877513300/data/Containers/Data/Application/8491EC0C-7C0E-44EA-A7A0-3B9789A02838/Library/Cookies/com.knowmybike.app.binarycookies
+2026-12-30 06:10:16.797 App[7202:28838] KeyboardPlugin: resize mode - native
+⚡️  Loading app at capacitor://localhost...
+⚡️  [log] - SMOKE origin capacitor://localhost secure true caches true mic true rtc true sw false
+⚡️  WebView loaded
+⚡️  To Native ->  StatusBar setStyle 82003128
+⚡️  To Native ->  App addListener 82003129
+⚡️  TO JS {}
+⚡️  [log] - SMOKE STEP garage / inset 59 h1top 71 tiles 0/0 speed -
+⚡️  To Native ->  CapacitorHttp get 82003130
+⚡️  To Native ->  CapacitorHttp get 82003131
+⚡️  To Native ->  CapacitorHttp get 82003132
+⚡️  To Native ->  CapacitorHttp get 82003133
+⚡️  To Native ->  CapacitorHttp get 82003134
+⚡️  To Native ->  CapacitorHttp get 82003135
+⚡️  To Native ->  CapacitorHttp get 82003136
+⚡️  To Native ->  CapacitorHttp get 82003137
+2026-12-30 06:10:42.802 App[7202:30928] [NSURLSession sharedSession] may not be invalidated
+⚡️  TO JS {"url":"https:\/\/c.tile.openstreetmap.org\/5\/22\/13.png","headers":{"alt-svc":"h3=\":443\";ma=86400,h3-29=\":443\";ma=86400,h3-27=\":443\";ma=86400","via":"1.1 varnish","age":"5897","expires":"Thu, 31 Dec 2026 04:45:46 GMT","etag":"\"4d7e54e4c928d0cc9fae
+2026-12-30 06:10:42.810 App[7202:30928] [NSURLSession sharedSession] may not be invalidated
+⚡️  TO JS {"data":"iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAMAAABrrFhUAAADAFBMVEUkJCQoKCcpKSkrLCwtLS0uLzAwMC8vMDEzNDQ4OTc3OTk8PDs9P0A\/QD5APz9AQD8+QUFERERGSEVIR0dISUdHSUpMTExPUE5QT1BQUE9OUlNTVFNVWFNTV1hYVldUWVlYWVdcXVxaX2BeYVxgX19gYV9eY2RkZGNhZ2hoZ2ZnamVpaGdla212VHVsbWttbX
+2026-12-30 06:10:42.812 App[7202:30928] [NSURLSession sharedSession] may not be invalidated
+⚡️  TO JS {"url":"https:\/\/c.tile.openstreetmap.org\/13\/5861\/3798.png","status":200,"headers":{"date":"Wed, 30 Dec 2026 06:10:42 GMT","content-length":"39652","server":"Apache","x-served-by":"cache-bur-kbur8200122-BUR","x-timer":"S1798611043.925782,VS0,VE6","acce
+2026-12-30 06:10:42.925 App[7202:30928] [NSURLSession sharedSession] may not be invalidated
+⚡️  TO JS {"url":"https:\/\/c.tile.openstreetmap.org\/13\/5862\/3797.png","headers":{"via":"1.1 varnish","server":"Apache","content-type":"image\/png","accept-ranges":"bytes","strict-transport-security":"max-age=31536000; includeSubDomains; preload","cache-control":
+2026-12-30 06:10:42.926 App[7202:30928] [NSURLSession sharedSession] may not be invalidated
+⚡️  TO JS {"url":"https:\/\/a.tile.openstreetmap.org\/13\/5862\/3798.png","status":200,"data":"iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAMAAABrrFhUAAADAFBMVEUXFA8qJBwnJyczLik8Myc4NzdGPC6RFRRRRzmVIR5ISEebLCpTUk5XV1doWUWiOjikQj12Z1JmZmZybGarT0twbXBodXd0dG6KdVp4d3eIfGyyYlx4j3W
+2026-12-30 06:10:42.926 App[7202:30928] [NSURLSession sharedSession] may not be invalidated
+⚡️  TO JS {"headers":{"expires":"Thu, 31 Dec 2026 06:59:08 GMT","server":"Apache","via":"1.1 varnish","access-control-allow-origin":"*","age":"2156","x-timer":"S1798611043.935719,VS0,VE3","access-control-allow-methods":"GET, HEAD, OPTIONS","x-tilerender":"piasa.open
+2026-12-30 06:10:43.016 App[7202:30928] [NSURLSession sharedSession] may not be invalidated
+⚡️  TO JS {"data":"iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAMAAABrrFhUAAAC\/VBMVEUlHxgfHx8sJh0oKCg1LSM9Myg3NzZbOCqTFxdbWxVQSTpISEheYBthYR1OUE5ST0ubKSlxSDcrlDRXVUlYWFhnWkltby+iOTg8nERfYl9hX2GZUjZeYmJCnUWMVUd0bU5oaGhybGV9gkhOplRpb3CtT05tcW2ObFdzbHNtdHV4dmp0dHSJi1NcrmJYYreGfH
+2026-12-30 06:10:43.017 App[7202:30928] [NSURLSession sharedSession] may not be invalidated
+⚡️  TO JS {"headers":{"server":"Apache","access-control-allow-origin":"*","via":"1.1 varnish","x-served-by":"cache-bur-kbur8200156-BUR","accept-ranges":"bytes","etag":"\"306f503dd4aad564852747b2729d4800\"","access-control-allow-headers":"X-Requested-With","age":"707
+⚡️  [log] - SMOKE STEP ride /rides/r1 inset 59 h1top 102 tiles 4/4 speed -
+⚡️  [log] - SMOKE click /^Connect$/ true
+⚡️  [log] - SMOKE mic asked
+⚡️  [log] - SMOKE mic OK 1
+⚡️  [log] - SMOKE STEP call /rides/r1 inset 59 h1top 102 tiles 4/4 speed -
+⚡️  To Native ->  StatusBar setStyle 82003138
+⚡️  TO JS {}
+⚡️  To Native ->  Geolocation requestPermissions 82003139
+⚡️  TO JS {"location":"granted","coarseLocation":"granted"}
+⚡️  To Native ->  Geolocation watchPosition 82003140
+⚡️  TO JS {"timestamp":1798611061786,"coords":{"speed":15,"altitude":0,"altitudeAccuracy":-1,"longitude":77.599527770221343,"heading":44.986493201079249,"accuracy":5,"latitude":12.976433887948428}}
+⚡️  TO JS {"timestamp":1798611062796,"coords":{"altitudeAccuracy":-1,"heading":44.986215967708468,"accuracy":5,"altitude":0,"longitude":77.599626500397946,"latitude":12.976530761014475,"speed":15}}
+⚡️  TO JS {"timestamp":1798611063805,"coords":{"speed":15,"altitude":0,"altitudeAccuracy":-1,"longitude":77.599724994253592,"heading":44.985936252740935,"accuracy":5,"latitude":12.976627403148358}}
+⚡️  TO JS {"timestamp":1798611064811,"coords":{"heading":44.985657066264643,"altitude":0,"accuracy":5,"altitudeAccuracy":-1,"speed":15,"latitude":12.976723925257,"longitude":77.59982336683953}}
+⚡️  TO JS {"timestamp":1798611065812,"coords":{"heading":44.985377792204027,"longitude":77.599921169347738,"altitude":0,"altitudeAccuracy":-1,"accuracy":5,"latitude":12.976819888947089,"speed":15}}
+⚡️  TO JS {"timestamp":1798611066825,"coords":{"speed":15,"altitude":0,"altitudeAccuracy":-1,"longitude":77.600020104431877,"heading":44.985099997067287,"accuracy":5,"latitude":12.9769169648605}}
+⚡️  TO JS {"timestamp":1798611067832,"coords":{"accuracy":5,"altitudeAccuracy":-1,"altitude":0,"heading":44.984818842134565,"latitude":12.977013465847781,"longitude":77.600118452613856,"speed":15}}
+⚡️  TO JS {"timestamp":1798611068850,"coords":{"heading":44.984539213726158,"longitude":77.600217937176367,"altitude":0,"altitudeAccuracy":-1,"accuracy":5,"latitude":12.977111082824697,"speed":15}}
+⚡️  [log] - SMOKE STEP speedometer /speedometer inset 59 h1top  tiles 0/0 speed 54
+⚡️  TO JS {"timestamp":1798611069862,"coords":{"speed":15,"altitude":0,"altitudeAccuracy":-1,"longitude":77.600316658629069,"heading":44.98425620955549,"accuracy":5,"latitude":12.977207951974316}}
+⚡️  TO JS {"timestamp":1798611070873,"coords":{"heading":44.983975233499045,"altitude":0,"accuracy":5,"altitudeAccuracy":-1,"speed":15,"latitude":12.977304741904128,"longitude":77.600415298379701}}
+⚡️  TO JS {"timestamp":1798611071879,"coords":{"heading":44.98369434736955,"altitude":0,"accuracy":5,"altitudeAccuracy":-1,"speed":15,"latitude":12.977401240097061,"longitude":77.600513639853631}}
+⚡️  [log] - SMOKE DONE
+⚡️  TO JS {"timestamp":1798611072888,"coords":{"speed":15,"altitude":0,"altitudeAccuracy":-1,"longitude":77.600612228201996,"heading":44.983414168719889,"accuracy":5,"latitude":12.977497981483218}}
+⚡️  TO JS {"timestamp":1798611073895,"coords":{"speed":15,"altitude":0,"altitudeAccuracy":-1,"longitude":77.600710573791815,"heading":44.983133143970022,"accuracy":5,"latitude":12.977594485605353}}
+⚡️  TO JS {"timestamp":1798611074896,"coords":{"speed":15,"longitude":77.60080837570392,"latitude":12.977690457169453,"accuracy":5,"altitudeAccuracy":-1,"altitude":0,"heading":44.982852669007421}}
+⚡️  TO JS {"timestamp":1798611075923,"coords":{"altitudeAccuracy":-1,"speed":15,"latitude":12.977789000754509,"accuracy":5,"longitude":77.600908797711753,"heading":44.982573603807005,"altitude":0}}
+⚡️  TO JS {"timestamp":1798611076944,"coords":{"altitudeAccuracy":-1,"speed":15,"latitude":12.977886514442767,"accuracy":5,"longitude":77.601008169196604,"heading":44.982286913977305,"altitude":0}}
+⚡️  TO JS {"coords":{"longitude":77.601106133159234,"altitude":0,"speed":15,"latitude":12.977982647875555,"altitudeAccuracy":-1,"accuracy":5,"heading":44.98200307760137},"timestamp":1798611077946}
+⚡️  TO JS {"timestamp":1798611078957,"coords":{"speed":15,"altitude":0,"altitudeAccuracy":-1,"longitude":77.601204851806031,"heading":44.981723119868306,"accuracy":5,"latitude":12.978079522837374}}
+⚡️  TO JS {"coords":{"longitude":77.601302600488253,"altitude":0,"speed":15,"latitude":12.978175446894923,"altitudeAccuracy":-1,"accuracy":5,"heading":44.981440861436333},"timestamp":1798611079957}
+⚡️  TO JS {"timestamp":1798611080961,"coords":{"altitudeAccuracy":-1,"speed":15,"latitude":12.978271713320137,"accuracy":5,"longitude":77.601400697092998,"heading":44.981161235001707,"altitude":0}}
+⚡️  TO JS {"timestamp":1798611081966,"coords":{"speed":15,"altitude":0,"altitudeAccuracy":-1,"longitude":77.601498897893464,"heading":44.980880470798802,"accuracy":5,"latitude":12.978368082941563}}
+⚡️  TO JS {"timestamp":1798611082976,"coords":{"altitudeAccuracy":-1,"speed":15,"latitude":12.978464959322165,"accuracy":5,"longitude":77.601597614113345,"heading":44.980599265445328,"altitude":0}}
+⚡️  TO JS {"coords":{"longitude":77.601696164391598,"altitude":0,"speed":15,"latitude":12.978561673808709,"altitudeAccuracy":-1,"accuracy":5,"heading":44.980316439576399},"timestamp":1798611083985}
+⚡️  TO JS {"timestamp":1798611084990,"coords":{"altitudeAccuracy":-1,"speed":15,"latitude":12.978658032951158,"accuracy":5,"longitude":77.601794351612554,"heading":44.980033944890231,"altitude":0}}
+com.knowmybike.app: 7202
