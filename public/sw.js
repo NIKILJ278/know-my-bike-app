@@ -6,7 +6,14 @@
 // stale fuel logs or an out-of-date member list is a real hazard). That
 // would need a proper offline-first sync layer, which this is not.
 const TILE_CACHE = 'know-my-bike-tiles-v1'
+const MAX_TILES = 500 // roughly 10 MB
 const isTileRequest = (url) => /tile\.openstreetmap\.org\//.test(url)
+
+// Oldest first, so the phone doesn't slowly fill up with map.
+async function trim(cache) {
+  const keys = await cache.keys()
+  await Promise.all(keys.slice(0, Math.max(0, keys.length - MAX_TILES)).map((key) => cache.delete(key)))
+}
 
 self.addEventListener('install', (event) => {
   self.skipWaiting()
@@ -26,7 +33,10 @@ self.addEventListener('fetch', (event) => {
       if (cached) return cached
       try {
         const response = await fetch(request)
-        if (response && response.ok) cache.put(request, response.clone())
+        if (response && response.ok) {
+          const copy = response.clone()
+          event.waitUntil(cache.put(request, copy).then(() => trim(cache)).catch(() => {}))
+        }
         return response
       } catch (err) {
         // Offline and this tile was never viewed before — nothing to

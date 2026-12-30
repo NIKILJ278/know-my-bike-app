@@ -1,24 +1,7 @@
 import { Capacitor } from '@capacitor/core'
 import { Filesystem, Directory } from '@capacitor/filesystem'
 import { Share } from '@capacitor/share'
-
-// Strips internal/relational fields (ids, bike_id) that aren't useful
-// outside the app, and flattens the rest into a plain CSV.
-const SKIP_FIELDS = new Set(['id', 'bike_id', 'created_at'])
-
-function toCSV(rows) {
-  const fields = Object.keys(rows[0]).filter((f) => !SKIP_FIELDS.has(f))
-  const escape = (val) => {
-    if (val == null) return ''
-    const s = String(val)
-    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
-  }
-  const lines = [
-    fields.join(','),
-    ...rows.map((row) => fields.map((f) => escape(row[f])).join(',')),
-  ]
-  return lines.join('\n')
-}
+import { safeFilename, toCSV } from './csv'
 
 /**
  * Exports rows to CSV. On the native Android/iOS app this writes the file
@@ -26,9 +9,10 @@ function toCSV(rows) {
  * download doesn't work inside a Capacitor WebView). In a regular browser
  * it falls back to a normal file download.
  */
-export async function exportToCSV(filename, rows) {
+export async function exportToCSV(name, rows) {
   if (!rows || rows.length === 0) return
-  const csv = toCSV(rows)
+  const filename = safeFilename(name)
+  const csv = `\ufeff${toCSV(rows)}` // the mark tells Excel this is UTF-8, so notes in any language survive
 
   if (Capacitor.isNativePlatform()) {
     try {

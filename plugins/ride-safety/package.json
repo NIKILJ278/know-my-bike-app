@@ -1,0 +1,14 @@
+{
+  "name": "ride-safety",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Know My Bike's own Capacitor plugin: SOS text messages on Android and iPhone, and crash detection on Android.",
+  "capacitor": {
+    "ios": {
+      "src": "ios"
+    },
+    "android": {
+      "src": "android"
+    }
+  }
+}

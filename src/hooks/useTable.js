@@ -1,5 +1,10 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase, freshChannel } from '../lib/supabaseClient'
+
+// Every list of the same table on screen reloads after a change, wherever in
+// the app it was made. Realtime does this too, but not without a connection
+// to it.
+const changed = (table, bikeId) => window.dispatchEvent(new CustomEvent('kmb-changed', { detail: `${table}:${bikeId}` }))
 
 const cacheKey = (table, bikeId) => `kmb-cache:${table}:${bikeId}`
 
@@ -33,7 +38,17 @@ export function useTable(table, bikeId, orderBy = { column: 'created_at', ascend
   const [loading, setLoading] = useState(true)
   const [offline, setOffline] = useState(false)
 
+  // Switching bikes must not leave the last bike's rows on screen.
+  const [shownBike, setShownBike] = useState(bikeId)
+  if (shownBike !== bikeId) {
+    setShownBike(bikeId)
+    setRows(bikeId ? readCache(table, bikeId) || [] : [])
+    setLoading(true)
+  }
+  const latest = useRef(0) // only the newest request may change what's shown
+
   const refresh = useCallback(async () => {
+    const request = ++latest.current
     if (!bikeId) { setRows([]); setLoading(false); return }
     try {
       const { data, error } = await supabase
@@ -42,6 +57,7 @@ export function useTable(table, bikeId, orderBy = { column: 'created_at', ascend
         .eq('bike_id', bikeId)
         .order(orderBy.column, { ascending: orderBy.ascending })
         .order('created_at', { ascending: orderBy.ascending })
+      if (request !== latest.current) return
       if (!error) {
         setRows(data || [])
         writeCache(table, bikeId, data || [])
@@ -52,6 +68,7 @@ export function useTable(table, bikeId, orderBy = { column: 'created_at', ascend
         setOffline(true)
       }
     } catch {
+      if (request !== latest.current) return
       // No network at all — keep showing whatever was last cached rather
       // than clearing the screen.
       setOffline(true)
@@ -60,7 +77,10 @@ export function useTable(table, bikeId, orderBy = { column: 'created_at', ascend
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [table, bikeId])
 
-  useEffect(() => { refresh() }, [refresh])
+  useEffect(() => {
+    refresh()
+    return () => { latest.current += 1 }
+  }, [refresh])
 
   useEffect(() => {
     if (!bikeId) return
@@ -70,21 +90,27 @@ export function useTable(table, bikeId, orderBy = { column: 'created_at', ascend
     return () => { supabase.removeChannel(channel) }
   }, [table, bikeId, refresh])
 
+  useEffect(() => {
+    const onChange = (e) => { if (e.detail === `${table}:${bikeId}`) refresh() }
+    window.addEventListener('kmb-changed', onChange)
+    return () => window.removeEventListener('kmb-changed', onChange)
+  }, [table, bikeId, refresh])
+
   const add = async (row) => {
     const { data, error } = await supabase.from(table).insert({ ...row, bike_id: bikeId }).select().single()
-    if (!error) refresh()
+    if (!error) changed(table, bikeId)
     return { data, error }
   }
 
   const update = async (id, patch) => {
     const { data, error } = await supabase.from(table).update(patch).eq('id', id).select().single()
-    if (!error) refresh()
+    if (!error) changed(table, bikeId)
     return { data, error }
   }
 
   const remove = async (id) => {
     const { error } = await supabase.from(table).delete().eq('id', id)
-    if (!error) refresh()
+    if (!error) changed(table, bikeId)
     return { error }
   }
 

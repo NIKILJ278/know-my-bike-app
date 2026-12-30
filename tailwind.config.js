@@ -5,8 +5,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        display: ['"Manrope"', 'sans-serif'],
-        body: ['"Inter"', 'sans-serif'],
+        display: ['"Manrope Variable"', 'sans-serif'],
+        body: ['"Inter Variable"', 'sans-serif'],
       },
       colors: {
         ink: {

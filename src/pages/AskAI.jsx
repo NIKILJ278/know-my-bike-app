@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { useBikes } from '../context/BikeContext'
 import { supabase } from '../lib/supabaseClient'
+import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import { BotIcon, WarningIcon, WrenchIcon, LeafIcon, FlagIcon, SearchIcon } from '../components/icons/Icon.jsx'
+
+const HISTORY_LIMIT = 100
 
 const PROMPTS = [
   { icon: WrenchIcon, text: 'Suggest a service schedule' },
@@ -10,8 +13,18 @@ const PROMPTS = [
   { icon: SearchIcon, text: 'Recommended tyre pressure' },
 ]
 
+// Each bike has its own saved chat, so switching bikes starts this screen afresh.
 export default function AskAI() {
   const { activeBike } = useBikes()
+  return <BikeChat key={activeBike?.id || 'none'} activeBike={activeBike} />
+}
+
+function BikeChat({ activeBike }) {
+  const bikeId = activeBike?.id
+  const [loadingHistory, setLoadingHistory] = useState(!!bikeId)
+  const [notice, setNotice] = useState('')
+  const [confirmClear, setConfirmClear] = useState(false)
+  const [clearing, setClearing] = useState(false)
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
@@ -19,6 +32,42 @@ export default function AskAI() {
   const inputRef = useRef(null)
 
   useEffect(() => { scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' }) }, [messages, busy])
+
+  useEffect(() => {
+    if (!bikeId) return
+    let active = true
+    supabase.from('ai_messages').select('role, content')
+      .eq('bike_id', bikeId)
+      .order('created_at', { ascending: false }).order('role')
+      .limit(HISTORY_LIMIT)
+      .then(({ data, error }) => {
+        if (!active) return
+        if (error) setNotice("Couldn't load your earlier chat.")
+        // Anything asked while this was loading stays below the older messages.
+        else setMessages((m) => [...data.reverse(), ...m])
+        setLoadingHistory(false)
+      })
+    return () => { active = false }
+  }, [bikeId])
+
+  const saveExchange = async (question, answer) => {
+    if (!bikeId) return
+    const { error } = await supabase.from('ai_messages').insert([
+      { bike_id: bikeId, role: 'user', content: question },
+      { bike_id: bikeId, role: 'assistant', content: answer },
+    ])
+    setNotice(error ? "The last answer couldn't be saved, so it won't be here next time." : '')
+  }
+
+  const clearChat = async () => {
+    setClearing(true)
+    const { error } = await supabase.from('ai_messages').delete().eq('bike_id', bikeId)
+    setClearing(false)
+    setConfirmClear(false)
+    if (error) return setNotice("Couldn't clear the chat. Please try again.")
+    setNotice('')
+    setMessages([])
+  }
 
   const send = async (text) => {
     const question = (text ?? input).trim()
@@ -33,8 +82,10 @@ export default function AskAI() {
           bike: activeBike ? { name: activeBike.name, make: activeBike.make, odometer_km: activeBike.odometer_km } : null,
         },
       })
-      if (error) throw error
+      // The reason is in the response body, not in error.message.
+      if (error) throw new Error((await error.context?.json?.().catch(() => null))?.error || 'Check your connection and try again.')
       if (data?.error) throw new Error(data.error)
+      if (data?.answer) saveExchange(question, data.answer)
       setMessages((m) => [
         ...m,
         {
@@ -46,7 +97,7 @@ export default function AskAI() {
     } catch (err) {
       setMessages((m) => [
         ...m,
-        { role: 'assistant', content: `I ran into a problem reaching the AI service. ${err.message || ''}`, failed: true, retryText: question },
+        { role: 'assistant', content: `I couldn't answer that. ${err.message}`, failed: true, retryText: question },
       ])
     } finally {
       setBusy(false)
@@ -54,18 +105,21 @@ export default function AskAI() {
   }
 
   return (
-    <div className="flex flex-col h-screen bg-bg-light dark:bg-bg-dark">
-      <div className="px-6 pt-14 pb-4 shrink-0 border-b border-black/5 dark:border-white/5">
+    <div className="fixed inset-0 max-w-lg mx-auto flex flex-col bg-bg-light dark:bg-bg-dark">
+      <div className="px-4 page-top pb-3 shrink-0 border-b border-black/5 dark:border-white/5">
         <div className="flex items-center gap-3">
           <div className="w-11 h-11 rounded-2xl bg-amber/15 flex items-center justify-center shrink-0">
             <BotIcon size={20} className="text-amber" />
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <h1 className="text-xl font-display font-extrabold leading-tight">Ask AI</h1>
             <p className="text-ink/45 dark:text-white/45 text-[13px] mt-0.5 truncate">
               {activeBike ? `Tuned to your ${activeBike.name}` : 'Maintenance, mileage & mods'}
             </p>
           </div>
+          {bikeId && messages.length > 0 && !busy && (
+            <button onClick={() => setConfirmClear(true)} className="tap text-sm font-semibold text-ink/50 dark:text-white/50 shrink-0">Clear</button>
+          )}
         </div>
 
         {/* Always visible, not buried at the bottom of an empty state you
@@ -79,10 +133,12 @@ export default function AskAI() {
         </div>
       </div>
 
-      <div ref={scrollRef} className="flex-1 overflow-y-auto px-6">
-        {messages.length === 0 ? (
-          <div className="flex flex-col pt-8 pb-6">
-            <div className="flex flex-col items-center text-center mb-7">
+      <div ref={scrollRef} className="flex-1 overflow-y-auto px-4">
+        {loadingHistory && messages.length === 0 ? (
+          <p className="text-center text-sm text-ink/45 dark:text-white/45 pt-10">Loading your chat…</p>
+        ) : messages.length === 0 ? (
+          <div className="flex flex-col pt-5 pb-4">
+            <div className="flex flex-col items-center text-center mb-5">
               <div className="w-16 h-16 rounded-2xl bg-amber/15 flex items-center justify-center mb-4">
                 <BotIcon size={28} className="text-amber" />
               </div>
@@ -127,7 +183,8 @@ export default function AskAI() {
         )}
       </div>
 
-      <div className="shrink-0 px-6 pt-3" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 92px)' }}>
+      <div className="shrink-0 px-4 pt-3" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 5.25rem)' }}>
+        {notice && <p className="text-xs text-ink/50 dark:text-white/50 mb-2">{notice}</p>}
         <form onSubmit={(e) => { e.preventDefault(); send() }} className="flex items-center gap-2">
           <input
             ref={inputRef}
@@ -135,6 +192,7 @@ export default function AskAI() {
             placeholder="Ask about your bike…"
             value={input}
             onChange={(e) => setInput(e.target.value)}
+            maxLength={1000}
             disabled={busy}
           />
           <button type="submit" disabled={busy || !input.trim()} className="tap w-12 h-12 rounded-full bg-amber flex items-center justify-center shrink-0 disabled:opacity-40">
@@ -142,6 +200,15 @@ export default function AskAI() {
           </button>
         </form>
       </div>
+
+      {confirmClear && (
+        <ConfirmDialog
+          title="Clear this chat?"
+          message={`This permanently deletes your saved questions and answers about ${activeBike.name}.`}
+          confirmLabel="Clear" busyLabel="Clearing…"
+          onCancel={() => setConfirmClear(false)} onConfirm={clearChat} busy={clearing}
+        />
+      )}
     </div>
   )
 }

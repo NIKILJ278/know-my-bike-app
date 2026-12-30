@@ -10,6 +10,7 @@ export default function AddStopModal({ onClose, onAdd, presetCoords }) {
   const [pin, setPin] = useState(presetCoords || null)
   const [customLabel, setCustomLabel] = useState('')
   const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
   const debounceRef = useRef(null)
 
   // Debounced search — searching on every keystroke was hammering the free
@@ -18,18 +19,18 @@ export default function AddStopModal({ onClose, onAdd, presetCoords }) {
   useEffect(() => {
     if (query.trim().length < 2) { setResults([]); setSearching(false); return }
     setSearching(true)
-    clearTimeout(debounceRef.current)
+    let current = true // a slow answer to an earlier search must not replace a newer one
     debounceRef.current = setTimeout(async () => {
       try {
         const r = await searchPlaces(query)
-        setResults(r)
+        if (current) setResults(r)
       } finally {
         // finally guarantees this always fires, even if the request
         // fails or throws, so the "Searching…" state can never get stuck.
-        setSearching(false)
+        if (current) setSearching(false)
       }
     }, 450)
-    return () => clearTimeout(debounceRef.current)
+    return () => { current = false; clearTimeout(debounceRef.current) }
   }, [query])
 
   const pickSearchResult = (r) => {
@@ -41,9 +42,10 @@ export default function AddStopModal({ onClose, onAdd, presetCoords }) {
 
   const addStop = async () => {
     if (!pin || !customLabel.trim()) return
-    setBusy(true)
-    await onAdd({ label: customLabel.trim(), lat: pin.lat, lng: pin.lng })
+    setBusy(true); setError('')
+    const { error } = await onAdd({ label: customLabel.trim(), lat: pin.lat, lng: pin.lng })
     setBusy(false)
+    if (error) return setError('Could not add this stop. Check your connection and try again.')
     onClose()
   }
 
@@ -101,6 +103,7 @@ export default function AddStopModal({ onClose, onAdd, presetCoords }) {
             </button>
           </div>
         )}
+        {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
       </div>
     </Sheet>
   )

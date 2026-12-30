@@ -1,9 +1,13 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Capacitor } from '@capacitor/core'
 import { useAuth } from '../context/AuthContext'
 import { useBikes } from '../context/BikeContext'
 import { useTable } from '../hooks/useTable'
-import ThemeToggle from '../components/ThemeToggle.jsx'
+import { SosHeaderButton } from '../components/SosButton.jsx'
+import { useSafety } from '../context/SafetyContext'
+import { RideSafety } from '../lib/safety'
+import Logo from '../components/Logo.jsx'
 import Sheet from '../components/Sheet.jsx'
 import BikeHeroCard from '../components/BikeHeroCard.jsx'
 import LogFuelModal from '../components/modals/LogFuelModal.jsx'
@@ -11,14 +15,19 @@ import LogExpenseModal from '../components/modals/LogExpenseModal.jsx'
 import LogTripModal from '../components/modals/LogTripModal.jsx'
 import AddReminderModal from '../components/modals/AddReminderModal.jsx'
 import AddBikeModal from '../components/modals/AddBikeModal.jsx'
-import { formatINR, formatDate } from '../lib/format'
-import { visualFor, barColorFor } from '../lib/categoryVisual'
+import UpdateOdometerModal from '../components/modals/UpdateOdometerModal.jsx'
+import MileageSheet from '../components/modals/MileageSheet.jsx'
+import ShareBikeModal from '../components/modals/ShareBikeModal.jsx'
+import BikeInvites from '../components/BikeInvites.jsx'
+import { useBikePeople } from '../hooks/useBikePeople'
+import { computeMileage } from '../lib/mileage'
+import { formatINR, formatDate, daysUntil } from '../lib/format'
+import { visualFor } from '../lib/categoryVisual'
 import { WrenchIcon } from '../components/icons/Icon.jsx'
-import { BarTrend, LineTrend, DonutBreakdown } from '../components/charts/TrendCharts.jsx'
 
 export default function Garage() {
   const { profile, user } = useAuth()
-  const { bikes, activeBike, setActiveBikeId, addBike, updateBike } = useBikes()
+  const { bikes, activeBike, isOwner, setActiveBikeId, addBike, updateBike, addOdometerReading, refreshBikes } = useBikes()
   const [modal, setModal] = useState(null)
   const budget = activeBike?.monthly_budget ?? null
   const [budgetInput, setBudgetInput] = useState('')
@@ -27,6 +36,10 @@ export default function Garage() {
   const expenses = useTable('expenses', activeBike?.id, { column: 'logged_at', ascending: false })
   const trips = useTable('trips', activeBike?.id, { column: 'logged_at', ascending: false })
   const reminders = useTable('reminders', activeBike?.id, { column: 'created_at', ascending: true })
+
+  const { people, nameOf, invite, remove } = useBikePeople(activeBike?.id)
+  const riders = people.filter((p) => p.role === 'rider' && p.status === 'joined')
+  const ownerName = people.find((p) => p.role === 'owner')?.username
 
   const displayName = profile?.username || user?.user_metadata?.username || user?.email?.split('@')[0] || 'Rider'
 
@@ -40,42 +53,7 @@ export default function Garage() {
     return { monthSpend: fuelMonth + expMonth, monthFuel: fuelMonth, lifetimeSpend: fuelLife + expLife }
   }, [fuel.rows, expenses.rows])
 
-  const spendTrend = useMemo(() => {
-    const months = []
-    const now = new Date()
-    for (let i = 5; i >= 0; i--) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
-      months.push({ key: `${d.getFullYear()}-${d.getMonth()}`, label: d.toLocaleDateString('en-IN', { month: 'short' }), value: 0 })
-    }
-    const byKey = Object.fromEntries(months.map((m) => [m.key, m]))
-    const add = (logged_at, amount) => {
-      const d = new Date(logged_at)
-      const key = `${d.getFullYear()}-${d.getMonth()}`
-      if (byKey[key]) byKey[key].value += Number(amount)
-    }
-    fuel.rows.forEach((r) => add(r.logged_at, r.amount))
-    expenses.rows.forEach((r) => add(r.logged_at, r.amount))
-    return months
-  }, [fuel.rows, expenses.rows])
-
-  const mileageTrend = useMemo(() => {
-    return fuel.rows
-      .filter((r) => r.mileage)
-      .sort((a, b) => Number(a.odometer_km) - Number(b.odometer_km))
-      .slice(-8)
-      .map((r) => ({ label: `${Number(r.odometer_km).toLocaleString('en-IN')}`, value: Number(r.mileage) }))
-  }, [fuel.rows])
-
-  const categoryBreakdown = useMemo(() => {
-    const totals = {}
-    if (monthFuel > 0) totals.Fuel = monthFuel
-    expenses.rows
-      .filter((r) => { const d = new Date(r.logged_at), now = new Date(); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear() })
-      .forEach((r) => { totals[r.category] = (totals[r.category] || 0) + Number(r.amount) })
-    return Object.entries(totals)
-      .map(([label, value]) => ({ label, value, color: barColorFor(label) }))
-      .sort((a, b) => b.value - a.value)
-  }, [expenses.rows, monthFuel])
+  const mileage = useMemo(() => computeMileage(fuel.rows), [fuel.rows])
 
   const recentActivity = useMemo(() => {
     const items = [
@@ -85,26 +63,44 @@ export default function Garage() {
     return items.sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 5)
   }, [fuel.rows, expenses.rows])
 
+  const pendingReminders = reminders.rows.filter((r) => !r.done)
+  const isDue = (r) => (r.due_km ? Number(activeBike.odometer_km) >= Number(r.due_km) : r.due_date ? daysUntil(r.due_date) <= 0 : false)
+  const [reminderError, setReminderError] = useState('')
+  const [budgetError, setBudgetError] = useState('')
+
   if (!activeBike) return null
 
+  const finishReminder = async (id) => {
+    const { error } = await reminders.update(id, { done: true })
+    setReminderError(error ? 'Could not update that reminder. Check your connection and try again.' : '')
+  }
+
+  const saveBudget = async (monthly_budget) => {
+    const { error } = await updateBike(activeBike.id, { monthly_budget })
+    if (error) return setBudgetError('Could not save the budget. Check your connection and try again.')
+    closeModal()
+  }
+
   const closeModal = () => setModal(null)
+  // Saving these changes the bike's odometer and mileage in the database.
+  const saveAndRefresh = (table) => async (row) => {
+    const result = await table.add(row)
+    if (!result.error) refreshBikes()
+    return result
+  }
 
   return (
-    <div className="px-6 pt-14">
-      <div className="flex items-start justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-display font-extrabold">Hello, {displayName}</h1>
-          <p className="text-ink/50 dark:text-white/50">Ride safe today.</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <ThemeToggle />
-          <Link to="/profile" className="tap w-11 h-11 rounded-full bg-ink dark:bg-white text-white dark:text-ink flex items-center justify-center font-bold">
-            {displayName[0]?.toUpperCase()}
-          </Link>
-        </div>
+    <div className="px-4 page-top">
+      <div className="flex items-center justify-between gap-3">
+        <Logo width={164} />
+        <SosHeaderButton />
+      </div>
+      <div className="mt-6 mb-8">
+        <h1 className="text-2xl font-display font-extrabold truncate">Hello, {displayName}</h1>
+        <p className="text-ink/50 dark:text-white/50">Ride safe today.</p>
       </div>
 
-      <div className="flex gap-2 overflow-x-auto -mx-1 px-1 mb-4">
+      <div className="flex gap-2 overflow-x-auto -mx-4 px-4 mb-4">
         {bikes.map((b) => (
           <button key={b.id} onClick={() => setActiveBikeId(b.id)}
             className={`chip ${b.id === activeBike.id ? 'bg-ink text-white border-ink dark:bg-white dark:text-ink dark:border-white' : 'border-black/10 dark:border-white/15'}`}>
@@ -117,28 +113,61 @@ export default function Garage() {
         </button>
       </div>
 
-      <BikeHeroCard bike={activeBike} />
+      <SosWarning />
+      <BikeInvites />
+
+      <BikeHeroCard bike={activeBike} mileage={mileage} onOdometer={() => setModal('odometer')} onMileage={() => setModal('mileage')} />
+
+      <div className={`grid gap-2 mb-3 ${isOwner ? 'grid-cols-4' : 'grid-cols-3'}`}>
+        <QuickAction label="Log Fuel" onClick={() => setModal('fuel')} icon={<FuelIcon />} />
+        <QuickAction label="Expense" onClick={() => setModal('expense')} icon={<ExpenseIcon />} />
+        <QuickAction label="Trip" onClick={() => setModal('trip')} icon={<TripIcon />} />
+        {isOwner && <QuickAction label="Reminder" onClick={() => setModal('reminder')} icon={<ReminderIcon />} />}
+      </div>
 
       <Link
         to="/speedometer"
-        className="tap w-full flex items-center gap-3 bg-ink dark:bg-white text-white dark:text-ink rounded-2xl px-4 py-3.5 mb-6"
+        className="tap w-full flex items-center gap-3 bg-ink dark:bg-white text-white dark:text-ink rounded-2xl px-4 py-3.5 mb-7"
       >
         <span className="w-9 h-9 rounded-full bg-amber flex items-center justify-center shrink-0">
           <SpeedoIcon />
         </span>
         <span className="flex-1 text-left">
           <span className="block font-semibold text-sm">Speedometer</span>
-          <span className="block text-xs opacity-60">Live GPS speed for this ride</span>
+          <span className="block text-xs opacity-60">Live GPS speed and odometer</span>
         </span>
         <ChevronIcon />
       </Link>
 
-      <div className="grid grid-cols-2 gap-3 mb-4">
+      {pendingReminders.length > 0 && (
+        <section className="mb-7">
+          <h3 className="font-display font-bold text-lg mb-3">Upcoming service</h3>
+          {reminderError && <p role="alert" className="text-sm text-red-500 mb-2">{reminderError}</p>}
+          <div className="flex flex-col gap-2">
+            {pendingReminders.map((r) => (
+              <div key={r.id} className="card px-4 py-3.5 flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-pastel-blue flex items-center justify-center shrink-0"><WrenchIcon size={17} className="text-blue-700" /></div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold">{r.title}</p>
+                  <p className="text-sm text-ink/50 dark:text-white/50">
+                    {isDue(r) && <span className="font-semibold text-red-500">Due now · </span>}
+                    {r.due_km ? `Due at ${Number(r.due_km).toLocaleString('en-IN')} km` : r.due_date ? `By ${formatDate(r.due_date)}` : ''}
+                  </p>
+                </div>
+                <button onClick={() => finishReminder(r.id)} aria-label={`Mark ${r.title} done`} className="tap text-sm font-semibold text-amber-dark dark:text-amber shrink-0">Done</button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <div className="grid grid-cols-2 gap-3 mb-7">
         <button
-          onClick={() => { setBudgetInput(budget ? String(budget) : ''); setModal('budget') }}
+          disabled={!isOwner}
+          onClick={() => { setBudgetInput(budget ? String(budget) : ''); setBudgetError(''); setModal('budget') }}
           className="card p-4 text-left tap"
         >
-          <p className="text-xs font-semibold text-ink/50 dark:text-white/50 tracking-wide">SPEND · THIS MONTH</p>
+          <p className="text-xs font-semibold text-ink/50 dark:text-white/50 tracking-wide">THIS MONTH</p>
           <p className="text-2xl font-display font-extrabold mt-1">{formatINR(monthSpend)}</p>
           {budget ? (
             <>
@@ -149,68 +178,21 @@ export default function Garage() {
                 />
               </div>
               <p className={`text-xs mt-1.5 ${monthSpend > budget ? 'text-red-500 font-semibold' : 'text-ink/50 dark:text-white/50'}`}>
-                {monthSpend > budget ? 'Over budget · ' : ''}{formatINR(budget)} budget
+                {monthSpend > budget ? `${formatINR(monthSpend - budget)} over budget` : `of ${formatINR(budget)} budget`}
               </p>
             </>
           ) : (
-            <p className="text-sm text-ink/50 dark:text-white/50 mt-1">Fuel {formatINR(monthFuel)} · tap to set a budget</p>
+            <p className="text-sm text-ink/50 dark:text-white/50 mt-1">Fuel {formatINR(monthFuel)}{isOwner ? '. Tap to set a budget' : ''}</p>
           )}
         </button>
         <div className="rounded-2xl bg-ink dark:bg-surface-darkmuted p-4 text-white">
-          <p className="text-xs font-semibold text-amber tracking-wide">LIFETIME SPEND</p>
+          <p className="text-xs font-semibold text-amber tracking-wide">ALL TIME</p>
           <p className="text-2xl font-display font-extrabold mt-1">{formatINR(lifetimeSpend)}</p>
           <p className="text-sm text-white/60 mt-1">Across all logs</p>
         </div>
       </div>
 
-      {spendTrend.some((m) => m.value > 0) && (
-        <div className="card p-4 mb-4">
-          <p className="font-display font-bold mb-3">Spend · last 6 months</p>
-          <BarTrend data={spendTrend} color="#F2A93B" />
-        </div>
-      )}
-
-      {mileageTrend.length > 1 && (
-        <div className="card p-4 mb-4">
-          <p className="font-display font-bold mb-3">Mileage trend (km/l)</p>
-          <LineTrend data={mileageTrend} color="#2FB6A6" />
-        </div>
-      )}
-
-      {categoryBreakdown.length > 0 && (
-        <div className="card p-4 mb-8">
-          <p className="font-display font-bold mb-3">This month's spend by category</p>
-          <DonutBreakdown data={categoryBreakdown} />
-        </div>
-      )}
-
-      <div className="grid grid-cols-4 gap-2 mb-8">
-        <QuickAction label="Log Fuel" onClick={() => setModal('fuel')} icon={<FuelIcon />} />
-        <QuickAction label="Expense" onClick={() => setModal('expense')} icon={<ExpenseIcon />} />
-        <QuickAction label="Trip" onClick={() => setModal('trip')} icon={<TripIcon />} />
-        <QuickAction label="Reminder" onClick={() => setModal('reminder')} icon={<ReminderIcon />} />
-      </div>
-
-      {reminders.rows.length > 0 && (
-        <section className="mb-8">
-          <h3 className="font-display font-bold text-lg mb-3">Upcoming service</h3>
-          <div className="flex flex-col gap-2">
-            {reminders.rows.map((r) => (
-              <div key={r.id} className="card px-4 py-3.5 flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-pastel-blue flex items-center justify-center shrink-0"><WrenchIcon size={17} className="text-blue-700" /></div>
-                <div>
-                  <p className="font-semibold">{r.title}</p>
-                  <p className="text-sm text-ink/50 dark:text-white/50">
-                    {r.due_km ? `Due at ${Number(r.due_km).toLocaleString('en-IN')} km` : r.due_date ? `By ${formatDate(r.due_date)}` : ''}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <section className="mb-8">
+      <section className="mb-7">
         <div className="flex items-center justify-between mb-3">
           <h3 className="font-display font-bold text-lg">Recent activity</h3>
           <Link to="/logbook" className="text-amber-dark dark:text-amber font-semibold text-sm">See all</Link>
@@ -226,7 +208,7 @@ export default function Garage() {
                 <div className={`w-11 h-11 rounded-xl ${v.bg} flex items-center justify-center`}><v.icon size={19} className={v.tint} /></div>
                 <div className="flex-1 min-w-0">
                   <p className="font-semibold truncate">{r.title}</p>
-                  <p className="text-sm text-ink/50 dark:text-white/50">{formatDate(r.date)} · {r.category}</p>
+                  <p className="text-sm text-ink/50 dark:text-white/50">{formatDate(r.date)} · {r.category}{nameOf(r.logged_by) ? ` · ${nameOf(r.logged_by)}` : ''}</p>
                 </div>
                 <p className="font-bold">{formatINR(r.amount)}</p>
               </div>
@@ -235,14 +217,33 @@ export default function Garage() {
         </div>
       </section>
 
+      <button onClick={() => setModal('share')} className="tap card w-full flex items-center gap-3 px-4 py-3.5 mb-6 text-left">
+        <PeopleIcon />
+        <span className="flex-1 min-w-0">
+          <span className="block font-semibold text-sm">{isOwner ? 'Share this bike' : 'Shared bike'}</span>
+          <span className="block text-xs text-ink/50 dark:text-white/50 truncate">
+            {!isOwner ? `Owned by ${ownerName || 'another rider'}`
+              : riders.length ? `With ${riders.map((r) => r.username || 'a rider').join(', ')}`
+              : 'Let family or co-riders log on it too'}
+          </span>
+        </span>
+        <ChevronIcon />
+      </button>
+
       {modal === 'fuel' && (
-        <LogFuelModal bikeName={activeBike.name} tankCapacity={activeBike.tank_capacity_l} onSaveTankCapacity={(v) => updateBike(activeBike.id, { tank_capacity_l: v })} onClose={closeModal} onSave={(row) => fuel.add(row)} />
+        <LogFuelModal bikeName={activeBike.name} fills={fuel.rows} tankCapacity={activeBike.tank_capacity_l} onSaveTankCapacity={(v) => updateBike(activeBike.id, { tank_capacity_l: v })} onClose={closeModal} onSave={saveAndRefresh(fuel)} />
       )}
       {modal === 'expense' && (
         <LogExpenseModal bikeName={activeBike.name} onClose={closeModal} onSave={(row) => expenses.add(row)} />
       )}
       {modal === 'trip' && (
-        <LogTripModal bikeName={activeBike.name} startOdometer={activeBike.odometer_km} onClose={closeModal} onSave={(row) => trips.add(row)} />
+        <LogTripModal bikeName={activeBike.name} startOdometer={activeBike.odometer_km} onClose={closeModal} onSave={saveAndRefresh(trips)} />
+      )}
+      {modal === 'odometer' && (
+        <UpdateOdometerModal bike={activeBike} onClose={closeModal} onSave={(km) => addOdometerReading(activeBike.id, km)} />
+      )}
+      {modal === 'mileage' && (
+        <MileageSheet bikeName={activeBike.name} mileage={mileage} onClose={closeModal} />
       )}
       {modal === 'reminder' && (
         <AddReminderModal bikeName={activeBike.name} onClose={closeModal} onSave={(row) => reminders.add(row)} />
@@ -250,20 +251,27 @@ export default function Garage() {
       {modal === 'addBike' && (
         <AddBikeModal onClose={closeModal} onSave={(row) => addBike(row)} />
       )}
+      {modal === 'share' && (
+        <ShareBikeModal
+          bikeName={activeBike.name} isOwner={isOwner} people={people}
+          onInvite={invite} onRemove={remove} onLeft={() => { closeModal(); refreshBikes() }} onClose={closeModal}
+        />
+      )}
       {modal === 'budget' && (
         <Sheet title="Monthly budget" subtitle={`For ${activeBike.name}`} onClose={closeModal}>
           <form
-            onSubmit={(e) => { e.preventDefault(); updateBike(activeBike.id, { monthly_budget: Number(budgetInput) || null }); closeModal() }}
+            onSubmit={(e) => { e.preventDefault(); saveBudget(Number(budgetInput) || null) }}
             className="flex flex-col gap-4"
           >
             <input
-              className="input" type="number" inputMode="numeric" placeholder="e.g. 3000"
+              className="input" type="number" min="0" inputMode="numeric" placeholder="Amount in ₹"
               value={budgetInput} onChange={(e) => setBudgetInput(e.target.value)} autoFocus
             />
             <p className="text-xs text-ink/40 dark:text-white/40 -mt-2">We'll show a progress bar on the dashboard and warn you when you go over.</p>
+            {budgetError && <p role="alert" className="text-sm text-red-500">{budgetError}</p>}
             <button className="btn-primary">Save Budget</button>
             {budget != null && (
-              <button type="button" onClick={() => { updateBike(activeBike.id, { monthly_budget: null }); closeModal() }} className="text-sm text-red-500 font-semibold">
+              <button type="button" onClick={() => saveBudget(null)} className="text-sm text-red-500 font-semibold">
                 Remove budget
               </button>
             )}
@@ -271,6 +279,28 @@ export default function Garage() {
         </Sheet>
       )}
     </div>
+  )
+}
+
+/** Says so before a ride, not during an SOS, when texts can't go out by themselves. */
+function SosWarning() {
+  const { settings } = useSafety()
+  const [status, setStatus] = useState(null)
+  const hasContacts = Boolean(settings?.contacts.length)
+  useEffect(() => {
+    const refresh = () => RideSafety.getStatus().then(setStatus).catch(() => {})
+    refresh()
+    document.addEventListener('visibilitychange', refresh) // back from the phone's settings
+    return () => document.removeEventListener('visibilitychange', refresh)
+  }, [])
+  if (!Capacitor.isNativePlatform() || !settings || !status) return null
+  const blocked = status.autoSms ? !status.sms : status.iphoneText?.state === 'ask'
+  if (hasContacts && !blocked) return null
+  return (
+    <Link to="/safety" className="tap flex items-center gap-3 rounded-2xl bg-red-600 text-white px-4 py-3.5 mb-4">
+      <span className="flex-1 font-semibold text-sm">{hasContacts ? "SOS can't text by itself yet. Tap to allow it." : 'SOS has nobody to alert yet. Tap to add a contact.'}</span>
+      <ChevronIcon />
+    </Link>
   )
 }
 
@@ -287,6 +317,7 @@ function FuelIcon() { return <svg width="20" height="20" viewBox="0 0 24 24" fil
 function ExpenseIcon() { return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="6" width="20" height="12" rx="2" /><circle cx="12" cy="12" r="2" /><path d="M6 6v0M18 18v0" /></svg> }
 function TripIcon() { return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="6" cy="6" r="2" /><circle cx="18" cy="18" r="2" /><path d="M8 6h8a2 2 0 0 1 2 2v8" strokeDasharray="3 3" /></svg> }
 function ReminderIcon() { return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 0 1-3.4 0" /><circle cx="18" cy="6" r="3" fill="currentColor" stroke="none" /></svg> }
+function PeopleIcon() { return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.6A6.5 6.5 0 0 1 21.5 20" /></svg> }
 function SpeedoIcon() { return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#12141C" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3a9 9 0 1 0 9 9" /><path d="M12 12 17 7" /><circle cx="12" cy="12" r="1.4" fill="#12141C" stroke="none" /></svg> }
 function ChevronIcon() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="opacity-40"><path d="m9 6 6 6-6 6" /></svg> }
 function PlusIcon() { return <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M5 12h14" /></svg> }

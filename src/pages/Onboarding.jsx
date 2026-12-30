@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useBikes } from '../context/BikeContext'
 import { useAuth } from '../context/AuthContext'
 import BikeLogo from '../components/BikeLogo.jsx'
+import BikeInvites from '../components/BikeInvites.jsx'
 
 export default function Onboarding() {
   const { addBike, bikes, loading: bikesLoading } = useBikes()
@@ -42,10 +43,12 @@ export default function Onboarding() {
         <h1 className="text-3xl font-display font-extrabold">Add your first ride</h1>
         <p className="text-ink/50 dark:text-white/50 mt-1 mb-8">Set up your garage to start logging fuel, service and trips.</p>
 
+        <BikeInvites />
+
         <form onSubmit={submit} className="flex flex-col gap-4">
           <input className="input" placeholder="Nickname — e.g. My Yamaha R15" value={name} onChange={(e) => setName(e.target.value)} required />
           <input className="input" placeholder="Make & model — e.g. Yamaha R15 V4" value={make} onChange={(e) => setMake(e.target.value)} />
-          <input className="input" type="number" inputMode="numeric" placeholder="Current odometer (km)" value={odometer} onChange={(e) => setOdometer(e.target.value)} />
+          <input className="input" type="number" min="0" step="0.1" inputMode="decimal" placeholder="Current odometer (km)" value={odometer} onChange={(e) => setOdometer(e.target.value)} />
           <input className="input" type="number" step="0.1" min="0.5" max="100" inputMode="decimal" placeholder="Fuel tank capacity (litres) — e.g. 11" value={tank} onChange={(e) => setTank(e.target.value)} required />
           {error && <p className="text-sm text-red-500">{error}</p>}
           <button className="btn-primary mt-2" disabled={busy}>{busy ? 'Saving…' : 'Add to garage'}</button>

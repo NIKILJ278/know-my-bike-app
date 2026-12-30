@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Sheet from '../Sheet.jsx'
-import { supabase } from '../../lib/supabaseClient'
 import { useAuth } from '../../context/AuthContext'
+import { uploadBikePhoto } from '../../lib/files'
 import { pickPhoto } from '../../lib/pickPhoto'
 
 export default function AddBikeModal({ onClose, onSave }) {
@@ -21,8 +21,8 @@ export default function AddBikeModal({ onClose, onSave }) {
       const f = await pickPhoto()
       setFile(f)
       setPreview(URL.createObjectURL(f))
-    } catch {
-      // user cancelled the picker — nothing to do
+    } catch (err) {
+      if (err.code === 'unreadable-photo') setError(err.message) // otherwise the rider just cancelled
     }
   }
 
@@ -33,14 +33,7 @@ export default function AddBikeModal({ onClose, onSave }) {
     let photo_url = null
     try {
       if (file) {
-        const ext = file.name.split('.').pop() || 'jpg'
-        const path = `${user.id}/${Date.now()}.${ext}`
-        const { error: upErr } = await supabase.storage.from('bike-photos').upload(path, file, {
-          cacheControl: '3600', upsert: false, contentType: file.type,
-        })
-        if (upErr) throw upErr
-        const { data } = supabase.storage.from('bike-photos').getPublicUrl(path)
-        photo_url = data?.publicUrl || null
+        photo_url = await uploadBikePhoto(user.id, file)
       }
     } catch (err) {
       setBusy(false)
@@ -73,7 +66,7 @@ export default function AddBikeModal({ onClose, onSave }) {
         </div>
         <input className="input" placeholder="Nickname — e.g. My Yamaha R15" value={name} onChange={(e) => setName(e.target.value)} required />
         <input className="input" placeholder="Make & model — e.g. Yamaha R15 V4" value={make} onChange={(e) => setMake(e.target.value)} />
-        <input className="input" type="number" inputMode="numeric" placeholder="Current odometer (km)" value={odometer} onChange={(e) => setOdometer(e.target.value)} />
+        <input className="input" type="number" min="0" step="0.1" inputMode="decimal" placeholder="Current odometer (km)" value={odometer} onChange={(e) => setOdometer(e.target.value)} />
         <input className="input" type="number" step="0.1" min="0.5" max="100" inputMode="decimal" placeholder="Fuel tank capacity (litres) — e.g. 11" value={tank} onChange={(e) => setTank(e.target.value)} required />
         {error && <p className="text-sm text-red-500">{error}</p>}
         <button className="btn-primary mt-2" disabled={busy}>{busy ? 'Saving…' : 'Add to garage'}</button>

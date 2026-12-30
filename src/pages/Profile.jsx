@@ -1,17 +1,24 @@
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useBikes } from '../context/BikeContext'
 import { useUserReport } from '../hooks/useUserReport'
+import { useSafety } from '../context/SafetyContext'
 import ThemeToggle from '../components/ThemeToggle.jsx'
 import { formatINR, formatDate, daysUntil } from '../lib/format'
-import { barColorFor } from '../lib/categoryVisual'
+import { formatOdometer } from '../lib/odometer'
+import { costPerKm as runningCost } from '../lib/costPerKm'
 import BikeLogo from '../components/BikeLogo.jsx'
 
 export default function Profile() {
   const { profile, user, signOut, updateProfile } = useAuth()
-  const { bikes, deleteBike, updateBike } = useBikes()
+  const { bikes: allBikes, deleteBike, updateBike } = useBikes()
+  // The report covers the rider's own bikes; shared ones are only listed.
+  const bikes = useMemo(() => allBikes.filter((b) => b.owner_id === user?.id), [allBikes, user?.id])
+  const sharedBikes = allBikes.filter((b) => b.owner_id !== user?.id)
+  const { settings: safety } = useSafety()
   const bikeIds = useMemo(() => bikes.map((b) => b.id), [bikes])
-  const { fuel, expenses, trips, documents, reminders, loading, refresh } = useUserReport(bikeIds)
+  const { fuel, expenses, trips, documents, reminders, loading, failed, refresh } = useUserReport(bikeIds)
 
   const [editingName, setEditingName] = useState(false)
   const [nameDraft, setNameDraft] = useState('')
@@ -22,12 +29,20 @@ export default function Profile() {
   const [editingPhone, setEditingPhone] = useState(false)
   const [phoneDraft, setPhoneDraft] = useState('')
   const [savingPhone, setSavingPhone] = useState(false)
+  const [saveError, setSaveError] = useState('')
   const [codeCopied, setCodeCopied] = useState(false)
+
+  // Says what didn't work, and returns whether something didn't.
+  const reportError = (error, action) => {
+    setSaveError(error ? `Could not ${action}. Check your connection and try again.` : '')
+    return !!error
+  }
 
   const handleDeleteBike = async (id) => {
     setDeletingId(id)
-    await deleteBike(id)
+    const { error } = await deleteBike(id)
     setDeletingId(null)
+    if (reportError(error, 'remove that bike')) return
     setConfirmDeleteId(null)
   }
 
@@ -45,16 +60,18 @@ export default function Profile() {
     const trimmed = nameDraft.trim()
     if (!trimmed || trimmed === displayName) { setEditingName(false); return }
     setSavingName(true)
-    await updateProfile({ username: trimmed })
+    const { error } = await updateProfile({ username: trimmed })
     setSavingName(false)
+    if (reportError(error, 'save your name')) return
     setEditingName(false)
   }
 
   const startEditPhone = () => { setPhoneDraft(profile?.phone || ''); setEditingPhone(true) }
   const savePhone = async () => {
     setSavingPhone(true)
-    await updateProfile({ phone: phoneDraft.trim() || null })
+    const { error } = await updateProfile({ phone: phoneDraft.trim() || null })
     setSavingPhone(false)
+    if (reportError(error, 'save your phone number')) return
     setEditingPhone(false)
   }
   const copyInviteCode = async () => {
@@ -82,7 +99,6 @@ export default function Profile() {
     const monthExpense = expenses.filter((r) => inMonth(r.logged_at)).reduce((s, r) => s + Number(r.amount || 0), 0)
     const monthSpend = monthFuel + monthExpense
 
-    const totalDistance = trips.reduce((s, r) => s + Number(r.distance_km || 0), 0)
     const combinedOdometer = bikes.reduce((s, b) => s + Number(b.odometer_km || 0), 0)
 
     const bikeMileages = bikes.filter((b) => b.avg_mileage).map((b) => Number(b.avg_mileage))
@@ -90,7 +106,7 @@ export default function Profile() {
       ? Math.round((bikeMileages.reduce((s, m) => s + m, 0) / bikeMileages.length) * 10) / 10
       : null
 
-    const costPerKm = combinedOdometer > 0 ? Math.round((lifetimeSpend / combinedOdometer) * 100) / 100 : null
+    const costPerKm = runningCost(fuel, expenses)
 
     const categoryTotals = { Fuel: fuelSpend, Service: 0, Repair: 0, Insurance: 0, Accessories: 0, Other: 0 }
     expenses.forEach((e) => { categoryTotals[e.category] = (categoryTotals[e.category] || 0) + Number(e.amount || 0) })
@@ -107,7 +123,7 @@ export default function Profile() {
       const left = daysUntil(d.expiry_date)
       if (left == null) return 'valid'
       if (left < 0) return 'expired'
-      if (left < 30) return 'soon'
+      if (left <= 30) return 'soon'
       return 'valid'
     }
     const docsValid = documents.filter((d) => docStatus(d) === 'valid').length
@@ -118,7 +134,7 @@ export default function Profile() {
 
     return {
       fuelSpend, fuelLitres, expenseSpend, lifetimeSpend, monthSpend, monthFuel,
-      totalDistance, combinedOdometer, avgMileage, costPerKm, categoryBreakdown,
+      combinedOdometer, avgMileage, costPerKm, categoryBreakdown,
       docsValid, docsExpiringSoon, docsExpired, pendingReminders,
       totalTrips: trips.length, totalFuelFills: fuel.length,
       totalExpenses: expenses.length, totalDocuments: documents.length,
@@ -132,11 +148,11 @@ export default function Profile() {
     return { ...b, spend }
   }), [bikes, fuel, expenses])
 
-  if (!bikes.length) return null
+  if (!allBikes.length) return null
 
   return (
-    <div className="px-6 pt-14 pb-4">
-      <div className="flex items-start justify-between mb-6">
+    <div className="px-4 page-top pb-4">
+      <div className="flex items-start justify-between mb-5">
         <div>
           <h1 className="text-2xl font-display font-extrabold">Profile</h1>
           <p className="text-ink/50 dark:text-white/50">Your full riding report</p>
@@ -153,8 +169,11 @@ export default function Profile() {
         </div>
       </div>
 
+      {saveError && <p role="alert" className="text-sm text-red-500 mb-4">{saveError}</p>}
+      {failed && <p role="alert" className="text-sm text-red-500 mb-4">Couldn't refresh your report. Check your connection, then tap refresh.</p>}
+
       {/* Identity card */}
-      <div className="card p-5 mb-4 flex items-center gap-4">
+      <div className="card p-4 mb-3 flex items-center gap-4">
         <div className="w-16 h-16 rounded-full bg-ink dark:bg-white text-white dark:text-ink flex items-center justify-center text-2xl font-bold shrink-0">
           {displayName[0]?.toUpperCase()}
         </div>
@@ -183,20 +202,33 @@ export default function Profile() {
           )}
           <p className="text-sm text-ink/50 dark:text-white/50 truncate">{email}</p>
           <p className="text-xs text-ink/40 dark:text-white/40 mt-1">
-            Member since {memberSince}{daysAsMember != null ? ` · ${daysAsMember} days riding with us` : ''}
+            Member since {memberSince}{daysAsMember != null ? ` · ${daysAsMember} days` : ''}
           </p>
         </div>
       </div>
 
+      {/* SOS setup */}
+      <Link to="/safety" className="card p-4 mb-3 flex items-center justify-between gap-3 tap">
+        <div className="min-w-0">
+          <p className="font-display font-bold">SOS and crash detection</p>
+          <p className="text-sm text-ink/50 dark:text-white/50">
+            {safety?.contacts.length
+              ? `${safety.contacts.length} emergency contact${safety.contacts.length === 1 ? '' : 's'}`
+              : 'Not set up. Add an emergency contact.'}
+          </p>
+        </div>
+        <span className="text-sm font-semibold text-amber-dark dark:text-amber shrink-0">{safety?.contacts.length ? 'Open' : 'Set up'}</span>
+      </Link>
+
       {/* Ride invite identity */}
-      <div className="card p-5 mb-4">
+      <div className="card p-4 mb-3">
         <p className="font-display font-bold mb-3">Ride invite</p>
         <div className="flex items-center justify-between gap-3 mb-4">
           <div>
             <p className="text-xs text-ink/50 dark:text-white/50">Your invite code</p>
             <p className="font-display font-extrabold text-xl tracking-wide">{profile?.invite_code || '—'}</p>
           </div>
-          <button onClick={copyInviteCode} className="tap text-sm font-semibold bg-surface-muted dark:bg-surface-darkmuted px-4 py-2 rounded-full shrink-0">
+          <button onClick={copyInviteCode} className="tap text-sm font-semibold bg-white dark:bg-white/10 px-4 py-2 rounded-full shrink-0">
             {codeCopied ? 'Copied!' : 'Copy'}
           </button>
         </div>
@@ -208,7 +240,7 @@ export default function Profile() {
                 className="input py-2 text-base font-semibold mt-1"
                 value={phoneDraft}
                 onChange={(e) => setPhoneDraft(e.target.value)}
-                placeholder="+91 98765 43210"
+                placeholder="Phone number with country code"
                 inputMode="tel"
                 autoFocus
               />
@@ -224,22 +256,21 @@ export default function Profile() {
             <button onClick={startEditPhone} className="tap text-sm font-semibold text-amber-dark dark:text-amber shrink-0">Edit</button>
           )}
         </div>
-        <p className="text-xs text-ink/40 dark:text-white/40 mt-3">Share either of these so a rider can add you to a Ride.</p>
+        <p className="text-xs text-ink/40 dark:text-white/40 mt-3">Share either of these so a rider can add you to a Ride or share their bike with you.</p>
       </div>
 
       {/* Quick stat tiles */}
-      <div className="grid grid-cols-2 gap-3 mb-4">
+      <div className="grid grid-cols-2 gap-3 mb-3">
         <StatTile label="BIKES OWNED" value={bikes.length} icon={<BikeIcon />} />
-        <StatTile label="DISTANCE LOGGED" value={`${stats.totalDistance.toLocaleString('en-IN')} km`} icon={<RoadIcon />} />
         <StatTile label="LIFETIME SPEND" value={formatINR(stats.lifetimeSpend)} icon={<WalletIcon />} dark />
         <StatTile label="AVG MILEAGE" value={stats.avgMileage ? `${stats.avgMileage} km/l` : '—'} icon={<GaugeIcon />} />
-        <StatTile label="COST PER KM" value={stats.costPerKm ? `${formatINR(stats.costPerKm)}/km` : '—'} icon={<WalletIcon />} />
+        <StatTile label="COST PER KM" value={stats.costPerKm ? `₹${stats.costPerKm.toFixed(2)}/km` : '—'} icon={<WalletIcon />} />
       </div>
 
       {/* Spend snapshot */}
       <div className="grid grid-cols-2 gap-3 mb-6">
         <div className="card p-4">
-          <p className="text-xs font-semibold text-ink/50 dark:text-white/50 tracking-wide">SPEND · THIS MONTH</p>
+          <p className="text-xs font-semibold text-ink/50 dark:text-white/50 tracking-wide">THIS MONTH</p>
           <p className="text-2xl font-display font-extrabold mt-1">{formatINR(stats.monthSpend)}</p>
           <p className="text-sm text-ink/50 dark:text-white/50 mt-1">Fuel {formatINR(stats.monthFuel)}</p>
         </div>
@@ -256,17 +287,14 @@ export default function Profile() {
         {stats.categoryBreakdown.length === 0 ? (
           <p className="text-ink/40 dark:text-white/40 text-sm">Nothing logged yet — your report fills in as you go.</p>
         ) : (
-          <div className="card p-4 flex flex-col gap-4">
+          <div className="card p-4 flex flex-col gap-3">
             {stats.categoryBreakdown.map((c) => (
               <div key={c.category}>
-                <div className="flex justify-between items-baseline mb-1.5">
+                <div className="flex justify-between items-baseline">
                   <span className="text-sm font-semibold">{c.category}</span>
                   <span className="text-sm font-bold">
                     {formatINR(c.amount)} <span className="text-ink/40 dark:text-white/40 font-medium">· {c.pct}%</span>
                   </span>
-                </div>
-                <div className="h-2 rounded-full bg-black/5 dark:bg-white/10 overflow-hidden">
-                  <div className="h-full rounded-full" style={{ width: `${c.pct}%`, backgroundColor: barColorFor(c.category) }} />
                 </div>
               </div>
             ))}
@@ -283,7 +311,7 @@ export default function Profile() {
           <MiniStat label="Expenses" value={stats.totalExpenses} />
           <MiniStat label="Documents" value={stats.totalDocuments} />
           <MiniStat label="Reminders due" value={stats.pendingReminders} />
-          <MiniStat label="Odometer total" value={`${stats.combinedOdometer.toLocaleString('en-IN')} km`} />
+          <MiniStat label="Total km" value={Math.round(stats.combinedOdometer).toLocaleString('en-IN')} />
         </div>
       </section>
 
@@ -293,15 +321,15 @@ export default function Profile() {
         <div className="grid grid-cols-3 gap-2">
           <div className="card p-3 text-center">
             <p className="text-xl font-display font-extrabold text-green-700 dark:text-green-400">{stats.docsValid}</p>
-            <p className="text-[10px] text-ink/50 dark:text-white/50 font-semibold mt-0.5">VALID</p>
+            <p className="text-[11px] text-ink/50 dark:text-white/50 font-semibold mt-0.5">VALID</p>
           </div>
           <div className="card p-3 text-center">
             <p className="text-xl font-display font-extrabold text-amber-dark dark:text-amber">{stats.docsExpiringSoon}</p>
-            <p className="text-[10px] text-ink/50 dark:text-white/50 font-semibold mt-0.5">EXPIRING SOON</p>
+            <p className="text-[11px] text-ink/50 dark:text-white/50 font-semibold mt-0.5">EXPIRING</p>
           </div>
           <div className="card p-3 text-center">
             <p className="text-xl font-display font-extrabold text-red-600 dark:text-red-400">{stats.docsExpired}</p>
-            <p className="text-[10px] text-ink/50 dark:text-white/50 font-semibold mt-0.5">EXPIRED</p>
+            <p className="text-[11px] text-ink/50 dark:text-white/50 font-semibold mt-0.5">EXPIRED</p>
           </div>
         </div>
       </section>
@@ -339,7 +367,7 @@ export default function Profile() {
                   <div className="flex-1 min-w-0">
                     <p className="font-semibold truncate">{b.name}</p>
                     <p className="text-sm text-ink/50 dark:text-white/50 truncate">
-                      {b.make ? `${b.make} · ` : ''}{Number(b.odometer_km || 0).toLocaleString('en-IN')} km
+                      {b.make ? `${b.make} · ` : ''}{formatOdometer(b)}
                       {b.avg_mileage ? ` · ${b.avg_mileage} km/l` : ''}
                     </p>
                   </div>
@@ -355,6 +383,15 @@ export default function Profile() {
                 <TankCapacityRow bike={b} onSave={(v) => updateBike(b.id, { tank_capacity_l: v })} />
                 </>
               )}
+            </div>
+          ))}
+          {sharedBikes.map((b) => (
+            <div key={b.id} className="card p-4 flex items-center gap-3">
+              <div className="w-11 h-11 rounded-xl bg-pastel-blue flex items-center justify-center shrink-0"><BikeLogo size={20} className="text-blue-700" /></div>
+              <div className="flex-1 min-w-0">
+                <p className="font-semibold truncate">{b.name}</p>
+                <p className="text-sm text-ink/50 dark:text-white/50 truncate">Shared with you · {Number(b.odometer_km || 0).toLocaleString('en-IN')} km</p>
+              </div>
             </div>
           ))}
         </div>
@@ -424,7 +461,7 @@ function TankCapacityRow({ bike, onSave }) {
 
 function StatTile({ label, value, icon, dark }) {
   return (
-    <div className={`p-4 rounded-2xl flex flex-col gap-3 ${dark ? 'bg-ink dark:bg-surface-darkmuted text-white' : 'card'}`}>
+    <div className={`p-4 rounded-2xl flex flex-col gap-2.5 ${dark ? 'bg-ink dark:bg-surface-darkmuted text-white' : 'card'}`}>
       <div className={`w-9 h-9 rounded-full flex items-center justify-center ${dark ? 'bg-white/10' : 'bg-white dark:bg-white/10'}`}>
         {icon}
       </div>
@@ -440,16 +477,13 @@ function MiniStat({ label, value }) {
   return (
     <div className="card p-3 text-center">
       <p className="text-lg font-display font-extrabold truncate">{value}</p>
-      <p className="text-[10px] text-ink/50 dark:text-white/50 font-semibold mt-0.5 leading-tight">{label.toUpperCase()}</p>
+      <p className="text-[11px] text-ink/50 dark:text-white/50 font-semibold mt-0.5 leading-tight">{label.toUpperCase()}</p>
     </div>
   )
 }
 
 function BikeIcon() {
   return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="5" cy="17" r="3" /><circle cx="19" cy="17" r="3" /><path d="M5 17 9 8h4l3 5h4M9 8 7 5H4" /></svg>
-}
-function RoadIcon() {
-  return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20 9 4h6l5 16" /><path d="M12 4v16" strokeDasharray="2 3" /></svg>
 }
 function WalletIcon() {
   return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="6" width="20" height="14" rx="2" /><path d="M2 10h20" /><circle cx="17" cy="15" r="1" fill="currentColor" stroke="none" /></svg>

@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
 import { useBikes } from '../context/BikeContext'
+import { removeBikePhotos, uploadBikePhoto } from '../lib/files'
 import { pickPhoto } from '../lib/pickPhoto'
+import { formatOdometer } from '../lib/odometer'
 
 // Deterministic accent pair per bike, so different bikes in a garage don't
 // all look identical when there's no uploaded photo yet.
@@ -20,30 +21,31 @@ function paletteFor(name = '') {
   return PALETTES[hash % PALETTES.length]
 }
 
-export default function BikeHeroCard({ bike }) {
+export default function BikeHeroCard({ bike, mileage, onOdometer, onMileage }) {
   const { user } = useAuth()
   const { updateBike } = useBikes()
+  const isOwner = bike.owner_id === user?.id
   const [uploading, setUploading] = useState(false)
+  const [photoError, setPhotoError] = useState('')
 
   const choosePhoto = async () => {
+    setPhotoError('')
     let file
     try {
       file = await pickPhoto()
-    } catch {
-      return // user cancelled
+    } catch (err) {
+      if (err.code === 'unreadable-photo') setPhotoError(err.message) // otherwise the rider just cancelled
+      return
     }
     setUploading(true)
     try {
-      const ext = file.name.split('.').pop() || 'jpg'
-      const path = `${user.id}/${Date.now()}.${ext}`
-      const { error: upErr } = await supabase.storage.from('bike-photos').upload(path, file, {
-        cacheControl: '3600', upsert: false, contentType: file.type,
-      })
-      if (upErr) throw upErr
-      const { data } = supabase.storage.from('bike-photos').getPublicUrl(path)
-      if (data?.publicUrl) await updateBike(bike.id, { photo_url: data.publicUrl })
+      const old = bike.photo_url
+      const photo_url = await uploadBikePhoto(user.id, file)
+      const { error } = await updateBike(bike.id, { photo_url })
+      await removeBikePhotos([error ? photo_url : old])
+      if (error) throw error
     } catch {
-      // silently ignore — worst case the fallback illustration stays up
+      setPhotoError('Photo not saved. Try again.')
     }
     setUploading(false)
   }
@@ -51,16 +53,19 @@ export default function BikeHeroCard({ bike }) {
   if (bike.photo_url) {
     return (
       <div
-        className="relative rounded-2xl overflow-hidden h-64 mb-6 flex flex-col justify-end p-5 text-white bg-cover bg-center"
-        style={{ backgroundImage: `linear-gradient(to top, rgba(0,0,0,0.75), rgba(0,0,0,0.05)), url(${bike.photo_url})` }}
+        className="relative rounded-2xl overflow-hidden h-56 mb-3 flex flex-col justify-end p-4 text-white bg-cover bg-center"
+        style={{ backgroundImage: `linear-gradient(to top, rgba(0,0,0,0.75), rgba(0,0,0,0.05)), url(${JSON.stringify(bike.photo_url)})` }}
       >
         {bike.make && (
           <span className="absolute top-4 left-4 bg-white/90 text-ink text-xs font-semibold px-3 py-1 rounded-full">{bike.make.split(' ')[0]}</span>
         )}
-        <button onClick={choosePhoto} className="tap absolute top-4 right-4 bg-black/50 text-white text-xs font-semibold px-3 py-1.5 rounded-full">
-          {uploading ? 'Uploading…' : 'Change photo'}
-        </button>
-        <CardBody bike={bike} light />
+        {isOwner && (
+          <button onClick={choosePhoto} className="tap absolute top-4 right-4 bg-black/50 text-white text-xs font-semibold px-3 py-1.5 rounded-full">
+            {uploading ? 'Uploading…' : 'Change photo'}
+          </button>
+        )}
+        {photoError && <PhotoError message={photoError} />}
+        <CardBody {...{ bike, mileage, onOdometer, onMileage }} />
       </div>
     )
   }
@@ -68,36 +73,47 @@ export default function BikeHeroCard({ bike }) {
   const [base, accent] = paletteFor(bike.name)
   return (
     <div
-      className="relative rounded-2xl overflow-hidden h-64 mb-6 flex flex-col justify-end p-5 text-white"
+      className="relative rounded-2xl overflow-hidden h-56 mb-3 flex flex-col justify-end p-4 text-white"
       style={{ background: `linear-gradient(155deg, ${base} 0%, #0B0E14 78%)` }}
     >
       <RouteMotif accent={accent} />
       {bike.make && (
         <span className="absolute top-4 left-4 bg-white/12 backdrop-blur text-white text-xs font-semibold px-3 py-1 rounded-full border border-white/20">{bike.make.split(' ')[0]}</span>
       )}
-      <button onClick={choosePhoto} className="tap absolute top-4 right-4 bg-white/12 backdrop-blur text-white text-xs font-semibold px-3 py-1.5 rounded-full border border-white/20 flex items-center gap-1.5">
-        <CameraIcon /> {uploading ? 'Uploading…' : 'Add photo'}
-      </button>
-      <CardBody bike={bike} light accent={accent} />
+      {isOwner && (
+        <button onClick={choosePhoto} className="tap absolute top-4 right-4 bg-white/12 backdrop-blur text-white text-xs font-semibold px-3 py-1.5 rounded-full border border-white/20 flex items-center gap-1.5">
+          <CameraIcon /> {uploading ? 'Uploading…' : 'Add photo'}
+        </button>
+      )}
+      {photoError && <PhotoError message={photoError} />}
+      <CardBody {...{ bike, mileage, onOdometer, onMileage }} accent={accent} />
     </div>
   )
 }
 
-function CardBody({ bike, accent = '#F2A93B' }) {
+function PhotoError({ message }) {
+  return <p role="status" className="absolute top-14 right-4 left-4 text-right text-xs font-semibold"><span className="bg-red-600 rounded-full px-3 py-1">{message}</span></p>
+}
+
+function CardBody({ bike, mileage, onOdometer, onMileage, accent = '#F2A93B' }) {
+  const estimate = mileage?.estimate?.kmpl
+  const average = bike.avg_mileage ? `${bike.avg_mileage} km/l` : estimate ? `≈ ${estimate} km/l` : '—'
   return (
     <div className="relative z-10">
       <h2 className="text-2xl font-display font-extrabold">{bike.name}</h2>
       <div className="flex gap-6 mt-2">
-        <div>
-          <p className="text-[10px] tracking-wide text-white/70 font-semibold">ODOMETER</p>
-          <p className="font-bold">{Number(bike.odometer_km || 0).toLocaleString('en-IN')} km</p>
-        </div>
-        <div>
-          <p className="text-[10px] tracking-wide text-white/70 font-semibold">AVG MILEAGE</p>
-          <p className="font-bold" style={{ color: bike.avg_mileage ? accent : undefined }}>
-            {bike.avg_mileage ? `${bike.avg_mileage} km/l` : '—'}
-          </p>
-        </div>
+        <button type="button" onClick={onOdometer} className="tap text-left">
+          <span className="block text-[11px] tracking-wide text-white/70 font-semibold">ODOMETER</span>
+          <span className="block font-bold">{formatOdometer(bike)}</span>
+          <span className="block text-xs text-white/70 underline underline-offset-2">Update</span>
+        </button>
+        <button type="button" onClick={onMileage} className="tap text-left">
+          <span className="block text-[11px] tracking-wide text-white/70 font-semibold">{!bike.avg_mileage && estimate ? 'EST. MILEAGE' : 'AVG MILEAGE'}</span>
+          <span className="block font-bold" style={{ color: bike.avg_mileage ? accent : undefined }}>{average}</span>
+          <span className="block text-xs text-white/70 underline underline-offset-2">
+            {mileage?.pending ? `+${mileage.pending.litres} L waiting` : 'See how'}
+          </span>
+        </button>
       </div>
     </div>
   )

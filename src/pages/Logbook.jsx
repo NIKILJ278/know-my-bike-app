@@ -1,5 +1,8 @@
 import { useMemo, useState } from 'react'
+import { useAuth } from '../context/AuthContext'
 import { useBikes } from '../context/BikeContext'
+import { useBikePeople } from '../hooks/useBikePeople'
+import RegularCosts from '../components/RegularCosts.jsx'
 import { useTable } from '../hooks/useTable'
 import Fab from '../components/Fab.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
@@ -13,7 +16,9 @@ import { exportToCSV } from '../lib/exportCSV'
 const TABS = ['Expenses', 'Fuel', 'Trips']
 
 export default function Logbook() {
-  const { activeBike, updateBike } = useBikes()
+  const { user } = useAuth()
+  const { activeBike, isOwner, updateBike, refreshBikes } = useBikes()
+  const { nameOf } = useBikePeople(activeBike?.id)
   const [tab, setTab] = useState('Expenses')
   const [filter, setFilter] = useState('All')
   const [query, setQuery] = useState('')
@@ -23,6 +28,8 @@ export default function Logbook() {
   const [selected, setSelected] = useState(() => new Set())
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
+  const [notice, setNotice] = useState('')
 
   const expenses = useTable('expenses', activeBike?.id, { column: 'logged_at', ascending: false })
   const fuel = useTable('fuel_logs', activeBike?.id, { column: 'logged_at', ascending: false })
@@ -52,8 +59,8 @@ export default function Logbook() {
 
   if (!activeBike) return null
 
-  const switchTab = (t) => { setTab(t); exitSelectMode(); setQuery('') }
-  const exitSelectMode = () => { setSelectMode(false); setSelected(new Set()) }
+  const switchTab = (t) => { setTab(t); exitSelectMode(); setQuery(''); setNotice('') }
+  const exitSelectMode = () => { setDeleteError(''); setSelectMode(false); setSelected(new Set()) }
   const toggleSelected = (id) => {
     setSelected((prev) => {
       const next = new Set(prev)
@@ -62,26 +69,46 @@ export default function Logbook() {
     })
   }
 
-  const runDelete = async () => {
-    setDeleting(true)
-    await Promise.all(Array.from(selected).map((id) => tableForTab.remove(id)))
-    setDeleting(false)
-    setConfirmOpen(false)
-    exitSelectMode()
+  // Fuel and trip changes move the bike's odometer and mileage in the database.
+  const saved = async (request) => {
+    const result = await request
+    if (!result.error) refreshBikes()
+    return result
   }
 
+  const runDelete = async () => {
+    setDeleting(true)
+    const ids = Array.from(selected)
+    const results = await Promise.all(ids.map((id) => tableForTab.remove(id)))
+    const failed = ids.filter((_, i) => results[i].error)
+    if (tab !== 'Expenses') refreshBikes()
+    setDeleting(false)
+    setConfirmOpen(false)
+    if (!failed.length) return exitSelectMode()
+    setSelected(new Set(failed))
+    setDeleteError(`Could not delete ${failed.length} log${failed.length > 1 ? 's' : ''}. Check your connection and try again.`)
+  }
+
+  const by = (row) => (nameOf(row.logged_by) ? ` · ${nameOf(row.logged_by)}` : '')
+
   const handleRowTap = (row) => {
+    // On a shared bike, co-riders change only what they logged themselves.
+    if (!isOwner && row.logged_by !== user?.id) {
+      setNotice(`Only ${nameOf(row.logged_by) || 'the person who logged it'} or the bike's owner can change that entry.`)
+      return
+    }
+    setNotice('')
     if (selectMode) return toggleSelected(row.id)
     setEditingRow(row)
   }
 
   const exportCurrentTab = () => {
-    exportToCSV(`${activeBike.name}-${tab.toLowerCase()}.csv`, rowsForTab)
+    exportToCSV(`${activeBike.name}-${tab.toLowerCase()}.csv`, rowsForTab.map(({ logged_by, ...row }) => ({ ...row, logged_by: nameOf(logged_by) || '' })))
   }
 
   return (
-    <div className="px-6 pt-14 pb-4">
-      <div className="flex items-start justify-between mb-6">
+    <div className="px-4 page-top pb-4">
+      <div className="flex items-start justify-between mb-4">
         <div>
           <h1 className="text-2xl font-display font-extrabold">Logbook</h1>
           <p className="text-ink/50 dark:text-white/50">{activeBike.name}</p>
@@ -123,8 +150,10 @@ export default function Logbook() {
         </div>
       )}
 
+      {deleteError && <p role="alert" className="text-sm text-red-500 mb-4">{deleteError}</p>}
+
       {tab === 'Expenses' && (
-        <div className="flex gap-2 overflow-x-auto -mx-1 px-1 mb-4">
+        <div className="flex gap-2 overflow-x-auto -mx-4 px-4 mb-4">
           {['All', ...EXPENSE_CATEGORIES].map((c) => (
             <button key={c} onClick={() => setFilter(c)}
               className={`chip ${filter === c ? 'bg-ink text-white border-ink dark:bg-white dark:text-ink dark:border-white' : 'border-black/10 dark:border-white/15'}`}>
@@ -134,6 +163,12 @@ export default function Logbook() {
         </div>
       )}
 
+      {tab === 'Expenses' && !selectMode && !q && filter === 'All' && (
+        <RegularCosts key={activeBike.id} bike={activeBike} isOwner={isOwner} onLogged={expenses.refresh} />
+      )}
+
+      {notice && <p className="text-sm text-ink/60 dark:text-white/60 mb-3">{notice}</p>}
+
       {tab === 'Expenses' && (
         <ListOrEmpty
           rows={filteredExpenses}
@@ -141,7 +176,7 @@ export default function Logbook() {
           extraBottomPad={selectMode && selected.size > 0}
           render={(r, i, arr) => (
             <Row key={r.id} last={i === arr.length - 1} icon={visualFor(r.category)}
-              title={r.note || r.category} subtitle={`${formatDate(r.logged_at)} · ${r.category}`} amount={r.amount}
+              title={r.note || r.category} subtitle={`${formatDate(r.logged_at)} · ${r.category}${by(r)}`} amount={r.amount}
               selectMode={selectMode} selected={selected.has(r.id)} onTap={() => handleRowTap(r)} />
           )}
         />
@@ -155,7 +190,7 @@ export default function Logbook() {
           render={(r, i, arr) => (
             <Row key={r.id} last={i === arr.length - 1} icon={visualFor('Fuel')}
               title={`${r.litres}L · ${r.full_tank ? 'Full Tank' : 'Partial'}`}
-              subtitle={`${formatDate(r.logged_at)} · ${Number(r.odometer_km).toLocaleString('en-IN')} km${r.mileage ? ` · ${r.mileage} km/l` : ''}`}
+              subtitle={`${formatDate(r.logged_at)} · ${Number(r.odometer_km).toLocaleString('en-IN')} km${r.mileage ? ` · ${r.mileage} km/l` : ''}${by(r)}`}
               amount={r.amount}
               selectMode={selectMode} selected={selected.has(r.id)} onTap={() => handleRowTap(r)} />
           )}
@@ -165,13 +200,13 @@ export default function Logbook() {
       {tab === 'Trips' && (
         <ListOrEmpty
           rows={filteredTrips}
-          empty={q ? 'No trips match your search.' : 'No logs yet.'}
+          empty={q ? 'No trips match your search.' : 'No trips logged yet.'}
           emptyAction={() => setShowModal(true)}
           extraBottomPad={selectMode && selected.size > 0}
           render={(r, i, arr) => (
             <Row key={r.id} last={i === arr.length - 1} icon={visualFor('Trip')}
               title={r.title}
-              subtitle={`${formatDate(r.logged_at)} · ${r.distance_km} km${r.duration_min ? ` · ${r.duration_min} min` : ''}`}
+              subtitle={`${formatDate(r.logged_at)} · ${r.distance_km} km${r.duration_min ? ` · ${r.duration_min} min` : ''}${by(r)}`}
               amount={null}
               selectMode={selectMode} selected={selected.has(r.id)} onTap={() => handleRowTap(r)} />
           )}
@@ -182,8 +217,8 @@ export default function Logbook() {
 
       {selectMode && selected.size > 0 && (
         <div
-          className="fixed left-0 right-0 z-30 flex justify-center px-6"
-          style={{ bottom: 'calc(6rem + env(safe-area-inset-bottom))' }}
+          className="fixed left-0 right-0 z-30 flex justify-center px-4"
+          style={{ bottom: 'calc(5.25rem + env(safe-area-inset-bottom))' }}
         >
           <div className="w-full max-w-lg bg-ink dark:bg-white text-white dark:text-ink rounded-2xl px-5 py-4 flex items-center justify-between shadow-fab">
             <span className="font-semibold">{selected.size} selected</span>
@@ -208,20 +243,20 @@ export default function Logbook() {
         <LogExpenseModal bikeName={activeBike.name} onClose={() => setShowModal(false)} onSave={(row) => expenses.add(row)} />
       )}
       {showModal && tab === 'Fuel' && (
-        <LogFuelModal bikeName={activeBike.name} tankCapacity={activeBike.tank_capacity_l} onSaveTankCapacity={(v) => updateBike(activeBike.id, { tank_capacity_l: v })} onClose={() => setShowModal(false)} onSave={(row) => fuel.add(row)} />
+        <LogFuelModal bikeName={activeBike.name} fills={fuel.rows} tankCapacity={activeBike.tank_capacity_l} onSaveTankCapacity={(v) => updateBike(activeBike.id, { tank_capacity_l: v })} onClose={() => setShowModal(false)} onSave={(row) => saved(fuel.add(row))} />
       )}
       {showModal && tab === 'Trips' && (
-        <LogTripModal bikeName={activeBike.name} startOdometer={activeBike.odometer_km} onClose={() => setShowModal(false)} onSave={(row) => trips.add(row)} />
+        <LogTripModal bikeName={activeBike.name} startOdometer={activeBike.odometer_km} onClose={() => setShowModal(false)} onSave={(row) => saved(trips.add(row))} />
       )}
 
       {editingRow && tab === 'Expenses' && (
         <LogExpenseModal bikeName={activeBike.name} initial={editingRow} onClose={() => setEditingRow(null)} onSave={(patch) => expenses.update(editingRow.id, patch)} />
       )}
       {editingRow && tab === 'Fuel' && (
-        <LogFuelModal bikeName={activeBike.name} tankCapacity={activeBike.tank_capacity_l} onSaveTankCapacity={(v) => updateBike(activeBike.id, { tank_capacity_l: v })} initial={editingRow} onClose={() => setEditingRow(null)} onSave={(patch) => fuel.update(editingRow.id, patch)} />
+        <LogFuelModal bikeName={activeBike.name} fills={fuel.rows} tankCapacity={activeBike.tank_capacity_l} onSaveTankCapacity={(v) => updateBike(activeBike.id, { tank_capacity_l: v })} initial={editingRow} onClose={() => setEditingRow(null)} onSave={(patch) => saved(fuel.update(editingRow.id, patch))} />
       )}
       {editingRow && tab === 'Trips' && (
-        <LogTripModal bikeName={activeBike.name} startOdometer={activeBike.odometer_km} initial={editingRow} onClose={() => setEditingRow(null)} onSave={(patch) => trips.update(editingRow.id, patch)} />
+        <LogTripModal bikeName={activeBike.name} startOdometer={activeBike.odometer_km} initial={editingRow} onClose={() => setEditingRow(null)} onSave={(patch) => saved(trips.update(editingRow.id, patch))} />
       )}
     </div>
   )
@@ -232,13 +267,13 @@ function ListOrEmpty({ rows, empty, render, emptyAction, extraBottomPad }) {
     return (
       <div className="flex flex-col items-center text-center py-16">
         <div className="w-20 h-20 rounded-full bg-surface-muted dark:bg-surface-darkmuted flex items-center justify-center mb-4"><SearchIcon size={28} className="text-ink/50 dark:text-white/50" /></div>
-        <p className="font-bold text-lg mb-1">No logs yet</p>
+        <p className="font-bold text-lg mb-1">Nothing here</p>
         <p className="text-ink/50 dark:text-white/50 mb-6">{empty}</p>
         {emptyAction && <button onClick={emptyAction} className="btn-dark w-auto px-6">Add Log</button>}
       </div>
     )
   }
-  return <div className={`flex flex-col ${extraBottomPad ? 'pb-44' : 'pb-24'}`}>{rows.map(render)}</div>
+  return <div className={`flex flex-col ${extraBottomPad ? 'pb-24' : 'pb-16'}`}>{rows.map(render)}</div>
 }
 
 function Row({ icon, title, subtitle, amount, last, selectMode, selected, onTap }) {

@@ -5,7 +5,12 @@ import App from './App.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { ThemeProvider } from './context/ThemeContext.jsx'
 import { AuthProvider } from './context/AuthContext.jsx'
+import { SafetyProvider } from './context/SafetyContext.jsx'
 import { BikeProvider } from './context/BikeContext.jsx'
+import { LiveRideProvider } from './context/LiveRideContext.jsx'
+import '@fontsource-variable/manrope'
+import '@fontsource-variable/inter'
+import { startBackButton } from './lib/backButton'
 import './styles/index.css'
 import 'leaflet/dist/leaflet.css'
 
@@ -20,6 +25,8 @@ if ('serviceWorker' in navigator) {
   })
 }
 
+startBackButton()
+
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <ErrorBoundary>
@@ -27,7 +34,11 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         <ThemeProvider>
           <AuthProvider>
             <BikeProvider>
-              <App />
+              <LiveRideProvider>
+                <SafetyProvider>
+                  <App />
+                </SafetyProvider>
+              </LiveRideProvider>
             </BikeProvider>
           </AuthProvider>
         </ThemeProvider>

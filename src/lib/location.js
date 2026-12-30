@@ -1,5 +1,7 @@
 import { Geolocation } from '@capacitor/geolocation'
 import { Capacitor } from '@capacitor/core'
+import { haversineKm } from './geo.js'
+import { isIOSApp } from './platform'
 
 /**
  * Starts watching the device's GPS and calls onUpdate with the current
@@ -8,16 +10,6 @@ import { Capacitor } from '@capacitor/core'
  * null when stationary, which is expected, not a bug. Returns a stop()
  * function to end tracking.
  */
-const toRad = (deg) => (deg * Math.PI) / 180
-
-function haversineKm(lat1, lon1, lat2, lon2) {
-  const R = 6371
-  const dLat = toRad(lat2 - lat1)
-  const dLon = toRad(lon2 - lon1)
-  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2
-  return 2 * R * Math.asin(Math.sqrt(a))
-}
-
 /**
  * Turns a raw GPS fix into a speed reading, filling in the gaps that make
  * coords.speed feel slow/unresponsive on its own:
@@ -71,6 +63,17 @@ function makeSpeedDeriver() {
 const POLL_INTERVAL_MS = 1200
 const POLL_TIMEOUT_MS = 2500
 
+/** Asks for location access. Throws a message the rider can act on. */
+async function requireLocation() {
+  // This rejects when Location is switched off for the whole phone.
+  const perm = await Geolocation.requestPermissions().catch(() => {
+    throw new Error('Location is turned off. Turn it on in your phone settings, then try again.')
+  })
+  if (perm.location !== 'granted' && perm.coarseLocation !== 'granted') {
+    throw new Error('Location permission was denied.')
+  }
+}
+
 export async function watchSpeed(onUpdate, onError) {
   const deriveSpeed = makeSpeedDeriver()
   let lastFixAt = 0
@@ -91,10 +94,22 @@ export async function watchSpeed(onUpdate, onError) {
   }
 
   if (Capacitor.isNativePlatform()) {
-    const perm = await Geolocation.requestPermissions()
-    if (perm.location !== 'granted' && perm.coarseLocation !== 'granted') {
-      onError?.(new Error('Location permission was denied.'))
+    try {
+      await requireLocation()
+    } catch (err) {
+      onError?.(err)
       return () => {}
+    }
+
+    // iPhone sends a fix about once a second from the watch alone. The extra
+    // one-off requests used below for Android share a single location manager
+    // there: they lower the watch's accuracy and can stop it altogether.
+    if (isIOSApp) {
+      const id = await Geolocation.watchPosition({ enableHighAccuracy: true }, (pos, err) => {
+        if (err) onError?.(err)
+        else if (pos) emit(pos.coords, pos.timestamp)
+      })
+      return () => { Geolocation.clearWatch({ id }) }
     }
 
     // Kick off with one immediate low-accuracy fix so the display shows
@@ -176,12 +191,11 @@ export function watchHeading(onUpdate) {
     if (heading != null) onUpdate(((heading % 360) + 360) % 360)
   }
 
-  window.addEventListener('deviceorientationabsolute', handler, true)
-  window.addEventListener('deviceorientation', handler, true)
-  return () => {
-    window.removeEventListener('deviceorientationabsolute', handler, true)
-    window.removeEventListener('deviceorientation', handler, true)
-  }
+  // Where both exist, the plain event is measured from wherever the phone
+  // was pointing at the start, so it must not be mixed with real north.
+  const event = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation'
+  window.addEventListener(event, handler, true)
+  return () => window.removeEventListener(event, handler, true)
 }
 
 /**
@@ -209,10 +223,7 @@ export async function requestHeadingPermission() {
  */
 export async function getCurrentLocation() {
   if (Capacitor.isNativePlatform()) {
-    const perm = await Geolocation.requestPermissions()
-    if (perm.location !== 'granted' && perm.coarseLocation !== 'granted') {
-      throw new Error('Location permission was denied.')
-    }
+    await requireLocation()
     const pos = await Geolocation.getCurrentPosition({ enableHighAccuracy: true, timeout: 10000 })
     return { lat: pos.coords.latitude, lng: pos.coords.longitude }
   }

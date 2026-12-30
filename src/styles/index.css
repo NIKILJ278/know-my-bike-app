@@ -12,11 +12,13 @@ body {
 }
 
 h1, h2, h3 {
-  font-family: 'Manrope', sans-serif;
+  font-family: 'Manrope Variable', sans-serif;
 }
 
 ::-webkit-scrollbar { width: 0; height: 0; }
 
+/* In this layer so that classes on an element, such as w-auto, win over these. */
+@layer components {
 .tap {
   @apply active:scale-[0.97] transition-transform duration-100;
 }
@@ -44,6 +46,22 @@ h1, h2, h3 {
 
 .card {
   @apply bg-surface-muted dark:bg-surface-darkmuted rounded-2xl;
+}
+}
+
+/* iPhone collapses an empty date field and centres the text in a filled one. */
+input[type='date'].input {
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 3.375rem;
+}
+input[type='date'].input::-webkit-date-and-time-value { text-align: left; }
+
+@layer utilities {
+  /* Every page starts with one of these two. They grow just enough to clear
+     the iPhone notch / Dynamic Island. */
+  .page-top { padding-top: calc(env(safe-area-inset-top) + 2rem); }
+  .pt-16 { padding-top: max(4rem, calc(env(safe-area-inset-top) + 1.25rem)); }
 }
 
 @media (prefers-reduced-motion: reduce) {

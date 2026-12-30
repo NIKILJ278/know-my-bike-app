@@ -22,7 +22,7 @@ export default function InviteMemberModal({ onClose, onInvite }) {
       <form onSubmit={submit} className="flex flex-col gap-4">
         <input
           className="input"
-          placeholder="Phone number or invite code (e.g. K7B2XQ)"
+          placeholder="Phone number or invite code"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           autoFocus
