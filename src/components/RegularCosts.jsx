@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { useTable } from '../hooks/useTable'
-import { formatINR, formatDay } from '../lib/format'
+import { formatINR, formatDate } from '../lib/format'
 import { nextDue } from '../lib/regularCosts'
 import RegularCostModal from './modals/RegularCostModal.jsx'
 
@@ -30,13 +30,13 @@ export default function RegularCosts({ bike, isOwner, onLogged }) {
   }
 
   return (
-    <section>
-      <div className="flex items-center justify-between mb-2">
-        <h2 className="section-title">Regular costs</h2>
-        {isOwner && <button onClick={() => setEditing('new')} className="tap text-sm font-semibold text-link">Add</button>}
+    <section className="mb-6">
+      <div className="flex items-center justify-between mb-3">
+        <h3 className="font-display font-bold">Regular costs</h3>
+        {isOwner && <button onClick={() => setEditing('new')} className="tap text-sm font-semibold text-amber-dark dark:text-amber">+ Add</button>}
       </div>
       {templates.rows.length === 0 && (
-        <p className="text-sm text-muted">Save costs that repeat, like EMI, insurance or a parking pass, and log each one with a single tap.</p>
+        <p className="text-sm text-ink/50 dark:text-white/50">Save costs that repeat, like EMI, insurance or a parking pass, and log each one with a single tap.</p>
       )}
       <div className="flex flex-col gap-2">
         {templates.rows.map((t) => {
@@ -45,15 +45,15 @@ export default function RegularCosts({ bike, isOwner, onLogged }) {
           return (
             <div key={t.id} className="card px-4 py-3 flex items-center gap-3">
               <button type="button" onClick={() => setEditing(t)} disabled={!isOwner} className="flex-1 min-w-0 text-left">
-                <p className="font-semibold truncate">{t.label}, {formatINR(t.amount)}</p>
-                <p className={`text-sm ${isDue ? 'text-warn font-semibold' : 'text-muted'}`}>
-                  {EVERY[t.frequency]}, {!due ? 'not logged yet' : isDue ? `due since ${formatDay(due)}` : `next ${formatDay(due)}`}
+                <p className="font-semibold truncate">{t.label} · {formatINR(t.amount)}</p>
+                <p className={`text-sm ${isDue ? 'text-amber-dark dark:text-amber font-semibold' : 'text-ink/50 dark:text-white/50'}`}>
+                  {EVERY[t.frequency]} · {!due ? 'Not logged yet' : isDue ? `Due since ${formatDate(due)}` : `Next ${formatDate(due)}`}
                 </p>
               </button>
               <button
                 onClick={() => log(t)}
                 disabled={!!busyId || loggedId === t.id}
-                className="tap text-sm font-semibold bg-accent text-onaccent px-4 h-10 rounded-lg shrink-0 disabled:opacity-60"
+                className="tap text-sm font-semibold bg-amber text-ink px-4 py-2 rounded-full shrink-0 disabled:opacity-60"
               >
                 {busyId === t.id ? '…' : loggedId === t.id ? 'Logged' : 'Log now'}
               </button>
@@ -61,7 +61,7 @@ export default function RegularCosts({ bike, isOwner, onLogged }) {
           )
         })}
       </div>
-      {error && <p className="text-sm text-alert mt-2">{error}</p>}
+      {error && <p className="text-sm text-red-500 mt-2">{error}</p>}
 
       {editing && (
         <RegularCostModal

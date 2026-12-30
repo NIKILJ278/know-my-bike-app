@@ -1,10 +1,10 @@
 import { Outlet, useLocation } from 'react-router-dom'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import BottomNav from './BottomNav.jsx'
 import { useAuth } from '../context/AuthContext'
-import LogEntry from './LogEntry.jsx'
 import { useBikes } from '../context/BikeContext'
 import { useUserReport } from '../hooks/useUserReport'
+import { useOnlineStatus } from '../hooks/useOnlineStatus'
 import { scheduleExpiryNotifications } from '../lib/notifications'
 
 function NotificationsBridge() {
@@ -25,21 +25,22 @@ function NotificationsBridge() {
   return null
 }
 
-const TABS = ['/', '/logbook', '/rides', '/profile']
-
 export default function Layout() {
-  const { pathname } = useLocation()
-  const [log, setLog] = useState(null) // { kind } while something is being added
-  const onTab = TABS.includes(pathname)
-
-  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
-
+  const online = useOnlineStatus()
+  // A ride's own screen has the call and SOS bar at the bottom instead.
+  const inRide = /^\/rides\/.+/.test(useLocation().pathname)
   return (
-    <div className={`max-w-lg mx-auto min-h-dvh ${onTab ? 'pb-[calc(5.5rem+env(safe-area-inset-bottom))]' : ''}`}>
-      <NotificationsBridge />
-      <Outlet context={{ openLog: (kind) => setLog({ kind }) }} />
-      {onTab && <BottomNav onLog={() => setLog({})} />}
-      {log && <LogEntry kind={log.kind} onClose={() => setLog(null)} />}
+    <div className="min-h-screen bg-bg-light dark:bg-bg-dark text-ink dark:text-white pb-[calc(env(safe-area-inset-bottom)+6rem)]">
+      <div className="max-w-lg mx-auto min-h-screen relative">
+        <NotificationsBridge />
+        {!online && (
+          <div className="sticky top-0 z-50 bg-amber text-ink text-xs font-semibold text-center pb-1.5 pt-[calc(env(safe-area-inset-top)+0.375rem)]">
+            You're offline — showing your last saved data
+          </div>
+        )}
+        <Outlet />
+        {!inRide && <BottomNav />}
+      </div>
     </div>
   )
 }

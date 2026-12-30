@@ -26,13 +26,13 @@ export default function AddReminderModal({ bikeName, onClose, onSave }) {
     <Sheet title="Add Reminder" subtitle={`For ${bikeName}`} onClose={onClose}>
       <form onSubmit={submit} className="flex flex-col gap-6">
         <div>
-          <label className="block text-sm font-medium text-muted mb-2">What's due? *</label>
+          <label className="block text-sm font-medium text-ink/70 dark:text-white/70 mb-2">What's due? *</label>
           <input className="input" placeholder="Engine Oil Change" value={title} onChange={(e) => setTitle(e.target.value)} required />
         </div>
 
         <div className="flex gap-2">
-          <button type="button" onClick={() => setDueType('date')} className={`chip ${dueType === 'date' ? 'chip-on' : 'border-line'}`}>By date</button>
-          <button type="button" onClick={() => setDueType('km')} className={`chip ${dueType === 'km' ? 'chip-on' : 'border-line'}`}>By odometer</button>
+          <button type="button" onClick={() => setDueType('date')} className={`chip ${dueType === 'date' ? 'bg-ink text-white border-ink dark:bg-white dark:text-ink dark:border-white' : 'border-black/10 dark:border-white/15'}`}>By date</button>
+          <button type="button" onClick={() => setDueType('km')} className={`chip ${dueType === 'km' ? 'bg-ink text-white border-ink dark:bg-white dark:text-ink dark:border-white' : 'border-black/10 dark:border-white/15'}`}>By odometer</button>
         </div>
 
         {dueType === 'date' ? (
@@ -41,7 +41,7 @@ export default function AddReminderModal({ bikeName, onClose, onSave }) {
           <input className="input" type="number" min="1" inputMode="numeric" placeholder="Odometer reading (km)" value={dueKm} onChange={(e) => setDueKm(e.target.value)} required />
         )}
 
-        {error && <p className="text-sm text-alert">{error}</p>}
+        {error && <p className="text-sm text-red-500">{error}</p>}
         <button className="btn-primary" disabled={busy}>{busy ? 'Saving…' : 'Save Reminder'}</button>
       </form>
     </Sheet>

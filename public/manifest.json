@@ -3,8 +3,8 @@
   "short_name": "Know My Bike",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#FFFFFF",
-  "theme_color": "#FFA700",
+  "background_color": "#0B0D12",
+  "theme_color": "#12141C",
   "orientation": "portrait",
   "icons": [
     {

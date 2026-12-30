@@ -39,18 +39,18 @@ export default function BikeInvites() {
   if (!invites.length && !error) return null
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2 mb-4">
       {invites.map((i) => (
         <div key={i.bike_id} className="card p-4">
           <p className="font-semibold">{i.owner_name || 'A rider'} wants to share {i.bike_name} with you</p>
-          <p className="text-sm text-muted mt-0.5">You'll see its logbook and can add fuel, expenses and trips.</p>
+          <p className="text-sm text-ink/50 dark:text-white/50 mt-0.5">You'll see its logbook and can add fuel, expenses and trips.</p>
           <div className="flex justify-end gap-2 mt-3">
-            <button onClick={() => respond(i, false)} disabled={busy} className="tap text-sm font-semibold text-muted px-3 py-1.5">Decline</button>
-            <button onClick={() => respond(i, true)} disabled={busy} className="tap text-sm font-semibold bg-accent text-onaccent px-4 py-1.5 rounded-lg disabled:opacity-60">Accept</button>
+            <button onClick={() => respond(i, false)} disabled={busy} className="tap text-sm font-semibold text-ink/50 dark:text-white/50 px-3 py-1.5">Decline</button>
+            <button onClick={() => respond(i, true)} disabled={busy} className="tap text-sm font-semibold bg-amber text-ink px-4 py-1.5 rounded-full disabled:opacity-60">Accept</button>
           </div>
         </div>
       ))}
-      {error && <p className="text-sm text-alert">{error}</p>}
+      {error && <p className="text-sm text-red-500">{error}</p>}
     </div>
   )
 }

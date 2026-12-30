@@ -30,31 +30,31 @@ export default function AddRideExpenseModal({ riders, userId, onClose, onSave })
     <Sheet title="Add a ride cost" subtitle="Something you paid for the group" onClose={onClose}>
       <form onSubmit={submit} className="flex flex-col gap-6">
         <div>
-          <label htmlFor="ride-cost-what" className="block text-sm font-medium text-muted mb-2">What was it? *</label>
+          <label htmlFor="ride-cost-what" className="block text-sm font-medium text-ink/70 dark:text-white/70 mb-2">What was it? *</label>
           <input id="ride-cost-what" className="input" placeholder="e.g. Lunch, toll, petrol" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={80} required />
         </div>
         <div>
-          <label htmlFor="ride-cost-amount" className="block text-sm font-medium text-muted mb-2">Amount you paid (₹) *</label>
+          <label htmlFor="ride-cost-amount" className="block text-sm font-medium text-ink/70 dark:text-white/70 mb-2">Amount you paid (₹) *</label>
           <input id="ride-cost-amount" className="input" type="number" min="0.01" max="9999999" step="0.01" inputMode="decimal" placeholder="0" value={amount} onChange={(e) => setAmount(e.target.value)} required />
         </div>
         <div>
-          <p className="text-sm font-medium text-muted mb-2">Split equally between</p>
+          <p className="text-sm font-medium text-ink/70 dark:text-white/70 mb-2">Split equally between</p>
           <div className="flex flex-wrap gap-2">
             {riders.map((r) => {
               const on = sharing.has(r.user_id)
               return (
                 <button
                   type="button" key={r.user_id} onClick={() => toggle(r.user_id)} aria-pressed={on}
-                  className={`chip ${on ? 'chip-on' : 'border-line'}`}
+                  className={`chip ${on ? 'bg-ink text-white border-ink dark:bg-white dark:text-ink dark:border-white' : 'border-black/10 dark:border-white/15'}`}
                 >{r.user_id === userId ? 'You' : r.username || 'Rider'}</button>
               )
             })}
           </div>
-          <p className="text-sm text-muted mt-2">
+          <p className="text-sm text-ink/50 dark:text-white/50 mt-2">
             {sharing.size === 0 ? 'Choose at least one rider.' : each > 0 ? `About ${formatPaise(each)} each` : 'Only riders who joined can share a cost.'}
           </p>
         </div>
-        {error && <p className="text-sm text-alert">{error}</p>}
+        {error && <p className="text-sm text-red-500">{error}</p>}
         <button className="btn-primary" disabled={busy || !description.trim() || sharing.size === 0}>{busy ? 'Saving…' : 'Save Cost'}</button>
       </form>
     </Sheet>

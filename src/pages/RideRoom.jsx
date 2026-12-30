@@ -6,6 +6,7 @@ import { useRide } from '../hooks/useRides'
 import { useLiveRide } from '../context/LiveRideContext'
 import { useRidePositions } from '../hooks/useRidePositions'
 import { useRideCall } from '../hooks/useRideCall'
+import { SosHeaderButton, useSosTap } from '../components/SosButton.jsx'
 import RideMap from '../components/RideMap.jsx'
 import RideExpenses from '../components/RideExpenses.jsx'
 import AddStopModal from '../components/modals/AddStopModal.jsx'
@@ -15,10 +16,7 @@ import { navigateToStops } from '../lib/location'
 import { computeStandings, formatKm, nextStop, BEHIND_KM, STALE_MS } from '../lib/rideStandings'
 import { openExternal } from '../lib/platform'
 import BikeLogo from '../components/BikeLogo.jsx'
-import Empty from '../components/Empty.jsx'
-import SosButton from '../components/SosButton.jsx'
-import { BackHeader } from '../components/Header.jsx'
-import { TrashIcon } from '../components/icons/Icon.jsx'
+import { WarningIcon } from '../components/icons/Icon.jsx'
 
 const STATUS_LABEL = { invited: 'Invited', joined: 'Joined', declined: 'Declined' }
 
@@ -102,16 +100,39 @@ function Room({ id }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.state?.autoJoin, loading, hasJoined])
 
-  if (loading) return <><BackHeader title="Ride" to="/rides" /><p className="text-muted text-center py-16">Loading ride…</p></>
+  const tapSos = useSosTap()
+
+  const topRow = (
+    <div className="self-stretch flex items-center justify-between mb-10">
+      <button onClick={() => navigate('/rides')} className="tap h-11 pr-4 text-sm font-semibold text-ink/50 dark:text-white/50 flex items-center gap-1">
+        <BackIcon /> Rides
+      </button>
+      <SosHeaderButton />
+    </div>
+  )
+
+  if (loading) {
+    return (
+      <div className="px-4 page-top flex flex-col items-center text-center">
+        {topRow}
+        <div className="w-10 h-10 rounded-full border-2 border-ink/20 dark:border-white/20 border-t-amber animate-spin mb-4" />
+        <p className="text-ink/50 dark:text-white/50">Loading ride…</p>
+      </div>
+    )
+  }
 
   if (!ride) {
     return (
-      <>
-        <BackHeader title="Ride" to="/rides" />
-        <Empty title="Couldn't load this ride">
-          {error?.message || 'It may have been removed, or you may not have access to it.'}{error?.code ? ` Error code: ${error.code}.` : ''}
-        </Empty>
-      </>
+      <div className="px-4 page-top flex flex-col items-center text-center">
+        {topRow}
+        <div className="w-16 h-16 rounded-full bg-surface-muted dark:bg-surface-darkmuted flex items-center justify-center mb-4"><WarningIcon size={26} className="text-ink/50 dark:text-white/50" /></div>
+        <p className="font-bold text-lg mb-1">Couldn't load this ride</p>
+        <p className="text-ink/50 dark:text-white/50 mb-1 max-w-xs">
+          {error?.message || 'It may have been removed, or you may not have access to it.'}
+        </p>
+        {error?.code && <p className="text-xs text-ink/30 dark:text-white/30 mb-6">Error code: {error.code}</p>}
+        <button onClick={() => navigate('/rides')} className="btn-primary w-auto px-6 mt-4">Back to Rides</button>
+      </div>
     )
   }
 
@@ -173,129 +194,180 @@ function Room({ id }) {
   }
 
   return (
-    <div className={hasJoined ? 'pb-28' : 'pb-8'}>
-      <BackHeader title={ride.name} to="/rides"><SosButton /></BackHeader>
+    <div className="px-4 page-top pb-6">
+      <div className="flex items-center justify-between mb-1">
+        <button onClick={() => navigate('/rides')} className="tap h-11 pr-4 text-sm font-semibold text-ink/50 dark:text-white/50 flex items-center gap-1">
+          <BackIcon /> Rides
+        </button>
+        <span className={`text-[11px] font-semibold px-2.5 py-1 rounded-full ${ride.status === 'active' ? 'bg-pastel-green text-green-900' : ride.status === 'ended' ? 'bg-surface-muted dark:bg-surface-darkmuted text-ink/50 dark:text-white/50' : 'bg-pastel-blue text-blue-900'}`}>
+          {ride.status}
+        </span>
+      </div>
+      <h1 className="text-2xl font-display font-extrabold mb-1">{ride.name}</h1>
+      <p className="text-ink/50 dark:text-white/50 mb-4">{joinedMembers.length} rider{joinedMembers.length === 1 ? '' : 's'} joined</p>
 
-      <RideMap stops={stops} riders={riders} onMapClick={handleMapClick} autoLocate height={300} />
+      {actionError && <p role="alert" className="text-sm text-red-500 mb-4">{actionError}</p>}
 
-      <div className="px-4 pt-4 flex flex-col gap-6">
-        {actionError && <p role="alert" className="text-sm text-alert">{actionError}</p>}
-
-        {myMembership?.status === 'invited' && (
-          <div className="card p-4">
-            <p className="font-semibold">You're invited to this ride</p>
-            <div className="grid grid-cols-2 gap-3 mt-3">
-              <button onClick={() => respond(false)} className="tap rounded-lg border border-line py-3 font-medium">Decline</button>
-              <button onClick={() => respond(true)} className="btn-primary py-3">Accept</button>
+      {myMembership?.status === 'invited' && (
+          <div className="card p-4 mb-4 flex items-center justify-between gap-3">
+            <p className="text-sm font-semibold">You're invited to this ride</p>
+            <div className="flex gap-2 shrink-0">
+              <button onClick={() => respond(false)} className="tap text-sm font-semibold text-ink/50 dark:text-white/50 px-3 py-1.5">Decline</button>
+              <button onClick={() => respond(true)} className="tap text-sm font-semibold bg-amber text-ink px-4 py-1.5 rounded-full">Accept</button>
             </div>
           </div>
         )}
 
-        {hasJoined && ride.status !== 'ended' && (
-          <section className="list">
-            <div className="row">
-              <div className="flex-1 min-w-0">
-                <p className="font-medium">{sharingHere ? 'Sharing your live location' : 'Live location'}</p>
-                <p className="text-sm text-muted">
-                  {sharingHere
-                    ? `You get an alert if someone falls ${BEHIND_KM} km behind.`
-                    : 'Only riders who joined can see you.'}
-                </p>
-                {!sharingHere && live.rideId && <p className="text-sm text-muted mt-1">You're sharing on “{live.rideName}” now. Sharing here switches to this ride.</p>}
-                {live.error && <p role="status" className="text-sm text-alert mt-1">{live.error}</p>}
-              </div>
-              <button
-                onClick={() => (sharingHere ? live.stopSharing() : startSharing())}
-                disabled={startingShare}
-                className={`tap shrink-0 font-semibold h-11 px-4 rounded-lg disabled:opacity-60 ${sharingHere ? 'border border-line' : 'bg-accent text-onaccent'}`}
-              >
-                {sharingHere ? 'Stop' : startingShare ? 'Starting…' : 'Share'}
-              </button>
-            </div>
-            {upNext && (
-              <div className="row">
-                <p className="flex-1 min-w-0"><span className="block font-medium truncate">{upNext.stop.label}</span><span className="block text-sm text-muted">Next stop, in a straight line</span></p>
-                <p className="font-display font-semibold text-xl">{formatKm(upNext.km)}</p>
-              </div>
-            )}
-          </section>
-        )}
+      {/* Map + stops */}
+      <section className="mb-6">
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="font-display font-bold">Route</h3>
+          {hasJoined && <button onClick={() => { setPendingPin(null); setShowAddStop(true) }} className="text-sm font-semibold text-amber-dark dark:text-amber">+ Add stop</button>}
+        </div>
+        <RideMap stops={stops} riders={riders} onMapClick={handleMapClick} autoLocate />
+        <p className="text-xs text-ink/50 dark:text-white/50 mt-2">Tap the map to drop a pin, or use Add stop to search.</p>
 
-        <section>
-          <div className="flex items-baseline justify-between mb-2">
-            <h2 className="section-title">Riders</h2>
-            {isHost && <button onClick={() => setShowInvite(true)} className="tap text-link font-medium py-1">Invite</button>}
-          </div>
-          <div className="list">
-            {members.map((m) => {
-              const isMe = m.user_id === user.id
-              const rider = riders.find((r) => r.userId === m.user_id)
-              const inCallNow = call.peers.some((p) => p.userId === m.user_id) || (isMe && call.inCall)
-              return (
-                <div key={m.id} className="row">
-                  <span className="w-3 h-3 rounded-full shrink-0" style={{ background: rider?.color || 'rgb(var(--line))' }} />
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium truncate">{m.username || 'Rider'}{isMe ? ' (you)' : ''}</p>
-                    <p className={`text-sm ${rider?.isBehind ? 'text-alert font-medium' : 'text-muted'}`}>{rider ? rider.detail : STATUS_LABEL[m.status]}</p>
-                  </div>
-                  {inCallNow && <span className="text-sm text-ok font-medium shrink-0">On call</span>}
-                </div>
-              )
-            })}
-          </div>
-        </section>
-
-        <section>
-          <div className="flex items-baseline justify-between mb-2">
-            <h2 className="section-title">Stops</h2>
-            {hasJoined && <button onClick={() => { setPendingPin(null); setShowAddStop(true) }} className="tap text-link font-medium py-1">Add stop</button>}
-          </div>
-          <div className="list">
-            {stops.length === 0 && <p className="row text-muted">{hasJoined ? 'No stops yet. Tap the map to drop one, or search for a place.' : 'No stops yet.'}</p>}
+        {stops.length > 0 && (
+          <div className="flex flex-col mt-3">
             {stops.map((s, i) => (
-              <div key={s.id} className="row">
-                <span className="w-5 text-center font-display font-semibold text-muted shrink-0">{i + 1}</span>
-                <p className="flex-1 min-w-0 truncate">{s.label}</p>
+              <div key={s.id} className="flex items-center gap-3 py-2.5 border-b border-black/5 dark:border-white/10 last:border-0">
+                <span className="w-6 h-6 rounded-full bg-surface-muted dark:bg-surface-darkmuted flex items-center justify-center text-xs font-bold shrink-0">{i + 1}</span>
+                <p className="flex-1 text-sm font-medium truncate">{s.label}</p>
                 {hasJoined && (
-                  <button onClick={() => setRemoveConfirm(s)} aria-label={`Remove ${s.label}`} className="tap w-11 h-11 -mr-3 flex items-center justify-center text-muted shrink-0"><TrashIcon /></button>
+                  <button onClick={() => setRemoveConfirm(s)} aria-label="Remove stop" className="tap text-ink/30 dark:text-white/30 shrink-0">
+                    <TrashIcon />
+                  </button>
                 )}
               </div>
             ))}
           </div>
-          {stops.length > 0 && <button onClick={handleNavigate} className="btn-dark mt-3">Navigate in Google Maps</button>}
-        </section>
-
-        {(hasJoined || isHost) && <RideExpenses rideId={ride.id} userId={user.id} riders={joinedMembers} />}
-
-        {hasJoined && isHost && ride.status === 'active' && (
-          <button onClick={() => setConfirmEnd(true)} className="tap text-alert font-medium py-2">End ride for everyone</button>
         )}
-      </div>
+        {stops.length > 0 && (
+          <button
+            onClick={handleNavigate}
+            className="tap w-full mt-3 bg-ink dark:bg-white text-white dark:text-ink font-semibold rounded-2xl py-3 flex items-center justify-center gap-2"
+          >
+            <NavigateIcon /> Navigate {stops.length > 1 ? `through ${stops.length} stops` : 'to this stop'}
+          </button>
+        )}
 
-      {hasJoined && (
-        <div className="fixed inset-x-0 bottom-0 z-30 bg-panel border-t border-line">
-          <div className="safe-bottom max-w-lg mx-auto px-4 pt-3">
-            {call.micError && <p role="alert" className="text-sm text-alert pb-3">{call.micError} Allow the microphone for Know My Bike in your phone's settings, then try again.</p>}
-            {call.callError && <p role="alert" className="text-sm text-alert pb-3">{call.callError}</p>}
-            <div className="flex items-center gap-3">
-              <div className="flex-1 min-w-0">
-                <p className="font-semibold">{call.inCall ? 'On call' : 'Talk to the group'}</p>
-                <p className="text-sm text-muted">{call.inCall ? `${call.peers.length} other rider${call.peers.length === 1 ? '' : 's'} connected` : 'Rings every rider who joined'}</p>
+      </section>
+
+      {/* Live location */}
+      {hasJoined && ride.status !== 'ended' && (
+        <section className="mb-6">
+          <div className="card p-4">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-semibold">{sharingHere ? 'Sharing your live location' : 'Live location'}</p>
+                <p className="text-xs text-ink/60 dark:text-white/60 mt-0.5">
+                  {sharingHere
+                    ? `You get an alert if someone falls ${BEHIND_KM} km behind.`
+                    : 'Only riders who joined this ride can see you. Turn it off any time.'}
+                </p>
               </div>
-              {call.inCall ? (
-                <>
-                  <button onClick={call.toggleMute} aria-label={call.muted ? 'Unmute' : 'Mute'} className="tap w-12 h-12 rounded-full bg-fg/10 flex items-center justify-center">{call.muted ? <MicOffIcon /> : <MicIcon />}</button>
-                  <button onClick={call.leaveCall} aria-label="Leave call" className="tap w-12 h-12 rounded-full bg-red-600 text-white flex items-center justify-center"><PhoneOffIcon /></button>
-                </>
-              ) : (
-                <button onClick={handleConnect} disabled={call.connecting} className="tap bg-accent text-onaccent font-semibold h-12 px-5 rounded-lg flex items-center gap-2 disabled:opacity-60">
-                  <PhoneIcon /> {call.connecting ? 'Calling…' : 'Call'}
-                </button>
-              )}
+              <button
+                onClick={() => (sharingHere ? live.stopSharing() : startSharing())}
+                disabled={startingShare}
+                className={`tap shrink-0 font-semibold text-sm px-4 py-2.5 rounded-full disabled:opacity-60 ${sharingHere ? 'border border-black/15 dark:border-white/20' : 'bg-amber text-ink'}`}
+              >
+                {sharingHere ? 'Stop' : startingShare ? 'Starting…' : 'Share'}
+              </button>
             </div>
+            {!sharingHere && live.rideId && (
+              <p className="text-xs text-ink/60 dark:text-white/60 mt-2">You're sharing on “{live.rideName}” now. Sharing here will switch to this ride.</p>
+            )}
+            {upNext && (
+              <p className="text-sm mt-3 pt-3 border-t border-black/5 dark:border-white/10">
+                Next stop: <span className="font-semibold">{upNext.stop.label}</span>, {formatKm(upNext.km)} in a straight line
+              </p>
+            )}
+            {live.error && <p role="status" className="text-sm text-red-600 dark:text-red-400 mt-3">{live.error}</p>}
           </div>
+          {isHost && ride.status === 'active' && (
+            <button onClick={() => setConfirmEnd(true)} className="tap text-sm font-semibold text-red-600 dark:text-red-400 mt-3 px-1 py-1">End ride for everyone</button>
+          )}
+        </section>
+      )}
+
+      {/* Members */}
+      <section className="mb-6">
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="font-display font-bold">Members</h3>
+          {isHost && <button onClick={() => setShowInvite(true)} className="text-sm font-semibold text-amber-dark dark:text-amber">+ Invite</button>}
+        </div>
+        <div className="card px-4 divide-y divide-black/5 dark:divide-white/10">
+          {members.map((m) => {
+            const isMe = m.user_id === user.id
+            const rider = riders.find((r) => r.userId === m.user_id)
+            const inCallNow = call.peers.some((p) => p.userId === m.user_id) || (isMe && call.inCall)
+            return (
+              <div key={m.id} className="py-3 flex items-center gap-3">
+                <div className="w-9 h-9 rounded-full bg-ink dark:bg-white text-white dark:text-ink flex items-center justify-center font-bold text-sm shrink-0">
+                  {(m.username || '?')[0]?.toUpperCase()}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold truncate">{isMe ? `${m.username || 'You'} (You)` : m.username}</p>
+                  <p className="text-xs text-ink/50 dark:text-white/50">{STATUS_LABEL[m.status]}{inCallNow ? ' · On call' : ''}</p>
+                  {rider && (
+                    <p className={`text-xs font-semibold mt-0.5 ${rider.isBehind ? 'text-red-600 dark:text-red-400' : rider.stale ? 'text-ink/50 dark:text-white/50' : 'text-green-700 dark:text-green-400'}`}>{rider.detail}</p>
+                  )}
+                </div>
+                {inCallNow && <span className="w-2 h-2 rounded-full bg-green-500 shrink-0" />}
+              </div>
+            )
+          })}
+        </div>
+
+      </section>
+
+      {(hasJoined || isHost) && <RideExpenses rideId={ride.id} userId={user.id} riders={joinedMembers} />}
+
+      {call.micError && (
+        <div className="card p-4 mb-4 border border-red-500/30">
+          <p className="text-sm font-semibold text-red-500">Microphone access needed</p>
+          <p className="text-xs text-ink/50 dark:text-white/50 mt-1">{call.micError} Enable microphone permission for Know My Bike in your phone's app settings, then try again.</p>
         </div>
       )}
+
+      {call.callError && <p role="alert" className="text-sm text-red-500 mb-4">{call.callError}</p>}
+
+      {/* SOS and call bar */}
+      <div className="fixed bottom-0 left-0 right-0 z-30 bg-bg-light/95 dark:bg-bg-dark/95 backdrop-blur border-t border-black/5 dark:border-white/10">
+      <div className="max-w-lg mx-auto flex gap-2 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
+        <button onClick={tapSos} aria-label="SOS: text my emergency contacts" className={`tap h-[68px] rounded-2xl bg-red-600 text-white font-display font-extrabold ${hasJoined ? 'w-[68px] shrink-0' : 'flex-1 text-lg'}`}>
+          SOS
+        </button>
+        {hasJoined && <div className="flex-1 min-w-0 h-[68px] bg-ink dark:bg-white text-white dark:text-ink rounded-2xl px-4 max-[359px]:px-3 flex items-center justify-between gap-2">
+          {call.inCall ? (
+            <>
+              <div className="min-w-0">
+                <p className="font-semibold">On call</p>
+                <p className="text-xs opacity-60 truncate">{call.peers.length} other rider{call.peers.length === 1 ? '' : 's'} connected</p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button onClick={call.toggleMute} className="tap w-11 h-11 rounded-full bg-white/15 flex items-center justify-center">
+                  {call.muted ? <MicOffIcon /> : <MicIcon />}
+                </button>
+                <button onClick={call.leaveCall} className="tap w-11 h-11 rounded-full bg-red-500 text-white flex items-center justify-center">
+                  <PhoneOffIcon />
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="min-w-0">
+                <p className="font-semibold leading-tight">Let's Connect</p>
+                <p className="text-xs opacity-60 truncate max-[359px]:hidden">Rings every rider</p>
+              </div>
+              <button onClick={handleConnect} disabled={call.connecting} className="tap shrink-0 bg-amber text-ink font-semibold px-4 py-2.5 rounded-full flex items-center gap-2 disabled:opacity-60">
+                <span className="max-[359px]:hidden"><PhoneIcon /></span> {call.connecting ? 'Connecting…' : 'Connect'}
+              </button>
+            </>
+          )}
+        </div>}
+      </div>
+      </div>
 
       {/* Incoming ring, if it happens while already on this screen */}
       {call.incomingRing && !call.inCall && (
@@ -332,9 +404,9 @@ function Room({ id }) {
 function IncomingCallCard({ name, onAccept, onDecline }) {
   return (
     <div className="fixed inset-0 z-[70] bg-black/70 flex flex-col items-center justify-center gap-6 px-8">
-      <div className="w-24 h-24 rounded-full bg-accent flex items-center justify-center "><BikeLogo size={38} className="text-onaccent" /></div>
+      <div className="w-24 h-24 rounded-full bg-amber flex items-center justify-center animate-pulse"><BikeLogo size={38} className="text-ink" /></div>
       <div className="text-center">
-        <p className="text-white text-xl font-display font-semibold">{name || 'A rider'} is calling the group</p>
+        <p className="text-white text-xl font-display font-extrabold">{name || 'A rider'} is calling the group</p>
         <p className="text-white/60 text-sm mt-1">Ride walkie-talkie</p>
       </div>
       <div className="flex gap-6">
@@ -349,6 +421,9 @@ function IncomingCallCard({ name, onAccept, onDecline }) {
   )
 }
 
+function BackIcon() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg> }
+function NavigateIcon() { return <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m3 11 18-8-8 18-2-8-8-2z" /></svg> }
+function TrashIcon() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6h16z" /></svg> }
 function MicIcon() { return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 10a7 7 0 0 0 14 0M12 19v3" /></svg> }
 function MicOffIcon() { return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 1l22 22M9 9v3a3 3 0 0 0 4.6 2.5M15 5.5V5a3 3 0 0 0-5.8-1.1" /><path d="M5 10a7 7 0 0 0 10.6 6M12 19v3" /></svg> }
 function PhoneIcon() { return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3.1-8.7A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .3 2 .7 2.9a2 2 0 0 1-.4 2.1L8.1 9.9a16 16 0 0 0 6 6l1.2-1.2a2 2 0 0 1 2.1-.4c.9.4 1.9.6 2.9.7a2 2 0 0 1 1.7 2Z" /></svg> }

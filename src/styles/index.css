@@ -2,124 +2,67 @@
 @tailwind components;
 @tailwind utilities;
 
-/* The logo's three colours: white pages, its yellow for the bar and the main
-   button, black for text. Dark mode swaps the white and yellow bars for black. */
-:root {
-  --ground: 255 255 255;
-  --panel: 245 245 245;
-  --line: 222 222 222;
-  --fg: 0 0 0;
-  --muted: 90 90 90;
-  --link: 0 0 0;
-  --warn: 148 84 0;
-  --alert: 183 28 28;
-  --ok: 17 104 72;
-  --accent: 255 167 0;
-  --onaccent: 0 0 0;
-  --bar: 255 167 0;
-  --barfg: 0 0 0;
-  --barlink: 0 0 0;
-  --baralert: 130 0 0;
-  --wheel: 0 0 0;
-}
-
-.dark {
-  --ground: 0 0 0;
-  --panel: 24 24 24;
-  --line: 50 50 50;
-  --fg: 255 255 255;
-  --muted: 172 172 172;
-  --link: 255 167 0;
-  --warn: 255 167 0;
-  --alert: 255 138 128;
-  --ok: 116 208 162;
-  --bar: 0 0 0;
-  --barfg: 255 255 255;
-  --barlink: 255 167 0;
-  --baralert: 255 138 128;
-  --wheel: 34 34 34;
-}
-
 html, body, #root {
   height: 100%;
 }
 
 body {
-  @apply font-body bg-ground text-fg text-base;
+  @apply font-body bg-bg-light text-ink dark:bg-bg-dark dark:text-surface-light;
   -webkit-tap-highlight-color: transparent;
-  overscroll-behavior-y: none;
 }
 
-/* Titles and figures use the narrow cut of the same typeface. */
-h1, h2, h3, .font-display {
-  font-stretch: 85%;
+h1, h2, h3 {
+  font-family: 'Manrope Variable', sans-serif;
 }
-
-/* Buttons don't pick this up from the heading they sit in. */
-button { font-stretch: inherit; }
 
 ::-webkit-scrollbar { width: 0; height: 0; }
 
-:focus-visible { outline: 2px solid rgb(var(--link)); outline-offset: 2px; }
-
-/* Inside the bar, links and errors need colours that read on it. */
-.bar {
-  --link: var(--barlink);
-  --alert: var(--baralert);
-  background: rgb(var(--bar));
-  color: rgb(var(--barfg));
-}
-
-/* Links are black on white, so a yellow underline marks them. */
-:root:not(.dark) :is(a, button).text-link {
-  text-decoration: underline 2px rgb(var(--accent));
-  text-underline-offset: 4px;
-}
-:root:not(.dark) .bar :is(a, button).text-link { text-decoration-color: rgb(var(--barfg) / 0.35); }
-
+/* In this layer so that classes on an element, such as w-auto, win over these. */
 @layer components {
-  .tap { @apply active:opacity-60 transition-opacity duration-100; }
+.tap {
+  @apply active:scale-[0.97] transition-transform duration-100;
+}
 
-  .chip { @apply px-3.5 h-10 rounded-lg text-[15px] font-medium border whitespace-nowrap tap bg-panel; }
-  .chip-on { @apply bg-fg text-ground border-fg; }
+.pill-tab {
+  @apply flex-1 text-center py-2.5 rounded-full text-sm font-semibold whitespace-nowrap;
+}
 
-  .input {
-    @apply w-full rounded-lg border border-line bg-panel px-3.5 py-3 text-base text-fg
-      placeholder:text-muted/70 outline-none focus:border-fg focus:ring-1 focus:ring-fg;
-  }
+.chip {
+  @apply px-4 py-2 rounded-full text-sm font-medium border whitespace-nowrap tap;
+}
 
-  .btn-primary { @apply w-full rounded-lg bg-accent text-onaccent font-semibold py-3.5 text-center tap disabled:opacity-50; }
-  .btn-dark { @apply w-full rounded-lg bg-fg text-ground font-semibold py-3.5 text-center tap; }
+.input {
+  @apply w-full rounded-2xl border border-black/10 dark:border-white/10 bg-transparent px-4 py-3.5 text-base
+    placeholder:text-ink/40 dark:placeholder:text-white/40 outline-none focus:border-amber focus:ring-2 focus:ring-amber/30;
+}
 
-  .card { @apply bg-panel rounded-xl; }
+.btn-primary {
+  @apply w-full rounded-2xl bg-amber text-ink font-semibold py-3.5 text-center tap shadow-card disabled:opacity-50;
+}
 
-  /* A group of rows, the way phone settings lists are built. */
-  .list { @apply bg-panel rounded-xl divide-y divide-line overflow-hidden; }
-  .row { @apply w-full flex items-center gap-3 px-4 py-3 min-h-[3.5rem] text-left; }
+.btn-dark {
+  @apply w-full rounded-2xl bg-ink text-white dark:bg-white dark:text-ink font-semibold py-3.5 text-center tap;
+}
 
-  .section-title { @apply font-display font-semibold text-lg leading-tight; }
+.card {
+  @apply bg-surface-muted dark:bg-surface-darkmuted rounded-2xl;
+}
 }
 
 /* iPhone collapses an empty date field and centres the text in a filled one. */
 input[type='date'].input {
   -webkit-appearance: none;
   appearance: none;
-  min-height: 3.125rem;
+  min-height: 3.375rem;
 }
 input[type='date'].input::-webkit-date-and-time-value { text-align: left; }
 
 @layer utilities {
-  /* Clears the clock, notch or Dynamic Island on phones that draw behind it. */
-  .safe-top { padding-top: env(safe-area-inset-top); }
+  /* Every page starts with one of these two. They grow just enough to clear
+     the iPhone notch / Dynamic Island. */
+  .page-top { padding-top: calc(env(safe-area-inset-top) + 1rem); }
   .pt-16 { padding-top: max(4rem, calc(env(safe-area-inset-top) + 1.25rem)); }
-  .above-tabs { bottom: calc(4.75rem + env(safe-area-inset-bottom)); }
-  .safe-bottom { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
 }
-
-.sheet { animation: sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
-@keyframes sheet-in { from { transform: translateY(100%); } }
-
-.odometer-wheel { transition: transform 700ms cubic-bezier(0.3, 0, 0.2, 1); }
 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
