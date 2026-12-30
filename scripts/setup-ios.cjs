@@ -26,10 +26,11 @@ const { appId } = JSON.parse(fs.readFileSync(path.join(root, 'capacitor.config.j
 // Live ride positions add this plugin, which reports location with the screen off.
 const backgroundLocation = '@capacitor-community/background-geolocation' in dependencies;
 
-const LOCATION = 'Know My Bike uses your location to show your speed and to place you on the ride map.';
+const LOCATION = 'Know My Bike uses your location to show your speed, place you on the ride map and add your position to an SOS.';
 const strings = {
   NSCameraUsageDescription: 'Know My Bike uses the camera to photograph your bike, bills and documents.',
   NSPhotoLibraryUsageDescription: 'Know My Bike lets you pick photos of your bike, bills and documents.',
+  // The app never saves to the library, but the camera plugin refuses to open without this.
   NSPhotoLibraryAddUsageDescription: 'Know My Bike can save photos you take in the app.',
   NSMicrophoneUsageDescription: 'Know My Bike uses the microphone so your riding group can hear you on a call.',
   NSLocationWhenInUseUsageDescription: LOCATION,

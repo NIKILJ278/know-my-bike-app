@@ -37,9 +37,18 @@ export default function Safety() {
         </p>
       )}
 
+      {status.native && !status.autoSms && (
+        <div className="card p-4 mb-6 text-sm">
+          <p>SOS opens your messages app with your location ready to send, and you tap Send. This version doesn't text by itself or detect crashes.</p>
+          {!status.location && (
+            <button onClick={() => RideSafety.prepare().then(setStatus)} className="btn-primary mt-3">Allow location</button>
+          )}
+        </div>
+      )}
+
       <Contacts contacts={contacts} onChange={(next) => updateSettings({ contacts: next })} />
-      {status.native && contacts.length > 0 && <TextPermission status={status} onStatus={setStatus} contacts={contacts} />}
-      {status.native && <CrashDetection settings={settings} status={status} guard={state.guard} onStatus={setStatus} onChange={updateSettings} />}
+      {status.autoSms && contacts.length > 0 && <TextPermission status={status} onStatus={setStatus} contacts={contacts} />}
+      {status.autoSms && <CrashDetection settings={settings} status={status} guard={state.guard} onStatus={setStatus} onChange={updateSettings} />}
 
       <section className="mb-8">
         <h2 className="section-title mb-1">Group rides</h2>

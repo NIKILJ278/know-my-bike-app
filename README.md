@@ -1,3 +1,5 @@
+<img src="public/icon.png" alt="Know My Bike logo" width="120">
+
 # Know My Bike
 
 **Know what your bike costs, what it needs next, and where your riding group is.**
@@ -29,10 +31,11 @@ Know My Bike is a motorcycle app for Indian riders. It keeps your fuel, service,
 
 ## Help when you need it
 
-- **SOS.** One tap texts your location to the people you trust. It needs phone signal, but no mobile data.
-- **Crash detection.** After a hard impact, an alarm sounds for 30 seconds. If you don't cancel it, your emergency contacts are texted.
+- **SOS.** One tap gets a text ready with your location, addressed to the people you trust. You just press Send. It needs phone signal, but no mobile data.
+- **Your group knows too.** Riders in your active ride see your SOS and your location if they have the app open.
+- **Call 112** straight from the SOS screen.
 
-Automatic texts and crash detection work on Android. On iPhone, SOS opens Messages with the text ready for you to send. Neither can be guaranteed to work every time, so don't rely on them alone.
+Coming later on Android: crash detection, and SOS texts that send themselves. SOS can't be guaranteed to work every time, so don't rely on it alone.
 
 ## And while you ride
 

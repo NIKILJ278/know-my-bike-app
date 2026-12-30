@@ -302,7 +302,16 @@ capacitor.config.json   Android app id/name + web build folder (used when
                         generating the APK)
 ```
 
+## SOS texts and crash detection
+
+Google Play Protect can refuse to install an app from a file when the app can
+send texts, so the SMS permission is left out by default. SOS then opens the
+messages app with the text ready, and crash detection is off. To build with
+both, set `AUTO_SMS=1` before `npm run android:add`.
+
 ## Publishing on Google Play
 
-SOS sends texts by itself, so Google Play needs the SMS permission
-declaration, under "Physical safety/emergency alerts to send SMS".
+With `AUTO_SMS=1`, Google Play needs the SMS permission declaration, under
+"Physical safety/emergency alerts to send SMS". Google Play also asks for a
+recent Android target. This app stays on Android 15 until it moves past
+Capacitor 6 (see `scripts/setup-android-look.cjs`).
