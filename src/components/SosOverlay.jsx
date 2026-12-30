@@ -42,12 +42,12 @@ function Countdown({ state }) {
   return (
     <Screen>
       <div className="flex-1 flex flex-col items-center justify-center text-center">
-        <h1 className="text-3xl font-extrabold">{crash ? 'Are you OK?' : 'Sending SOS'}</h1>
+        <h1 className="text-3xl font-semibold">{crash ? 'Are you OK?' : 'Sending SOS'}</h1>
         <p className="text-white/80 mt-2 max-w-xs">
           {crash ? 'It looks like you crashed. ' : ''}
           {names ? `Your location goes to ${names} in` : 'No emergency contacts are saved. SOS starts in'}
         </p>
-        <p className="font-display font-extrabold tabular-nums my-6" style={{ fontSize: 112, lineHeight: 1 }} aria-live="polite">{left}</p>
+        <p className="font-display font-semibold tabular-nums my-6" style={{ fontSize: 112, lineHeight: 1 }} aria-live="polite">{left}</p>
       </div>
       <button onClick={() => RideSafety.cancelSos()} className={`${bigButton} bg-white text-red-700 py-7 text-2xl`}>
         {crash ? "I'm OK, cancel" : 'Cancel'}
@@ -79,7 +79,7 @@ function Progress({ state, rideCount }) {
 
   return (
     <Screen tone={safeSent ? 'bg-green-800' : 'bg-red-700'}>
-      <h1 className="text-3xl font-extrabold">{safeSent ? "Glad you're OK" : TITLES[phase]}</h1>
+      <h1 className="text-3xl font-semibold">{safeSent ? "Glad you're OK" : TITLES[phase]}</h1>
       <p className="text-white/80 mt-2">
         {safeSent ? 'Anyone who was alerted is being told that you are safe.' : DETAILS[phase]}
       </p>
@@ -137,7 +137,7 @@ function GroupAlert({ alert, onClose }) {
       <Screen tone="bg-green-800">
         <div className="flex-1 flex flex-col items-center justify-center text-center">
           <CheckCircleIcon size={56} />
-          <h1 className="text-3xl font-extrabold mt-5">{name} is OK</h1>
+          <h1 className="text-3xl font-semibold mt-5">{name} is OK</h1>
         </div>
         <button onClick={onClose} className={`${bigButton} bg-white text-green-900`}>Close</button>
       </Screen>
@@ -147,7 +147,7 @@ function GroupAlert({ alert, onClose }) {
     <Screen>
       <div className="flex-1 flex flex-col items-center justify-center text-center">
         <WarningIcon size={56} />
-        <h1 className="text-3xl font-extrabold mt-5">{name} needs help</h1>
+        <h1 className="text-3xl font-semibold mt-5">{name} needs help</h1>
         <p className="text-white/80 mt-2">
           {alert.reason === 'crash' ? 'Their phone detected a crash.' : 'They pressed SOS.'}
           {located ? '' : ' Their location is not known yet.'}

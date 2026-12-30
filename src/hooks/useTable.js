@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase, freshChannel } from '../lib/supabaseClient'
 
+// Every list of the same table on screen reloads after a change, wherever in
+// the app it was made. Realtime does this too, but not without a connection
+// to it.
+const changed = (table, bikeId) => window.dispatchEvent(new CustomEvent('kmb-changed', { detail: `${table}:${bikeId}` }))
+
 const cacheKey = (table, bikeId) => `kmb-cache:${table}:${bikeId}`
 
 function readCache(table, bikeId) {
@@ -85,21 +90,27 @@ export function useTable(table, bikeId, orderBy = { column: 'created_at', ascend
     return () => { supabase.removeChannel(channel) }
   }, [table, bikeId, refresh])
 
+  useEffect(() => {
+    const onChange = (e) => { if (e.detail === `${table}:${bikeId}`) refresh() }
+    window.addEventListener('kmb-changed', onChange)
+    return () => window.removeEventListener('kmb-changed', onChange)
+  }, [table, bikeId, refresh])
+
   const add = async (row) => {
     const { data, error } = await supabase.from(table).insert({ ...row, bike_id: bikeId }).select().single()
-    if (!error) refresh()
+    if (!error) changed(table, bikeId)
     return { data, error }
   }
 
   const update = async (id, patch) => {
     const { data, error } = await supabase.from(table).update(patch).eq('id', id).select().single()
-    if (!error) refresh()
+    if (!error) changed(table, bikeId)
     return { data, error }
   }
 
   const remove = async (id) => {
     const { error } = await supabase.from(table).delete().eq('id', id)
-    if (!error) refresh()
+    if (!error) changed(table, bikeId)
     return { error }
   }
 

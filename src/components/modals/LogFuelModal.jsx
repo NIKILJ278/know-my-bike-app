@@ -79,7 +79,7 @@ export default function LogFuelModal({ bikeName, fills = [], onClose, onSave, in
         </Field>
 
         <div role="group" aria-labelledby="full-tank-label">
-          <p id="full-tank-label" className="text-sm font-medium text-ink/70 dark:text-white/70 mb-2">Did you fill the tank to the brim? *</p>
+          <p id="full-tank-label" className="text-sm font-medium text-muted mb-2">Did you fill the tank to the brim? *</p>
           <div className="grid grid-cols-2 gap-3">
             <Choice selected={fullTank === true} onClick={() => change(setFullTank)(true)}>Yes, full tank</Choice>
             <Choice selected={fullTank === false} onClick={() => change(setFullTank)(false)}>No, partial</Choice>
@@ -89,7 +89,7 @@ export default function LogFuelModal({ bikeName, fills = [], onClose, onSave, in
         <div className="card flex items-center justify-between gap-4 px-4 py-4">
           <div>
             <p id="missed-fill-label" className="font-semibold">I missed logging a fill</p>
-            <p className="text-sm text-ink/50 dark:text-white/50">Switch on if you refuelled before this and didn't log it. That tank is left out of your mileage.</p>
+            <p className="text-sm text-muted">Switch on if you refuelled before this and didn't log it. That tank is left out of your mileage.</p>
           </div>
           <Toggle checked={missedFill} onChange={change(setMissedFill)} labelledBy="missed-fill-label" />
         </div>
@@ -102,7 +102,7 @@ export default function LogFuelModal({ bikeName, fills = [], onClose, onSave, in
             {warnings.map((w) => <p key={w}>{w}</p>)}
           </div>
         )}
-        {error && <p className="text-sm text-red-500">{error}</p>}
+        {error && <p className="text-sm text-alert">{error}</p>}
         <button className="btn-primary" disabled={busy}>{busy ? 'Saving…' : warnings.length ? 'Save anyway' : initial ? 'Save Changes' : 'Save Fill'}</button>
       </form>
     </Sheet>
@@ -112,7 +112,7 @@ export default function LogFuelModal({ bikeName, fills = [], onClose, onSave, in
 function Field({ label, children }) {
   return (
     <div>
-      <label className="block text-sm font-medium text-ink/70 dark:text-white/70 mb-2">{label}</label>
+      <label className="block text-sm font-medium text-muted mb-2">{label}</label>
       {children}
     </div>
   )
@@ -127,9 +127,9 @@ function Preview({ preview, litres, fullTank }) {
   else {
     return (
       <div className="card px-4 py-3.5">
-        <p className="font-display font-extrabold text-lg">{tank.kmpl} km/l on this tank</p>
-        <p className="text-sm text-ink/50 dark:text-white/50">{tank.km} km ÷ {tank.litres} L from {tank.fills} fill{tank.fills === 1 ? '' : 's'}</p>
-        <p className="text-sm text-ink/50 dark:text-white/50">New average: {after.confirmed.kmpl} km/l</p>
+        <p className="font-display font-semibold text-lg">{tank.kmpl} km/l on this tank</p>
+        <p className="text-sm text-muted">{tank.km} km ÷ {tank.litres} L from {tank.fills} fill{tank.fills === 1 ? '' : 's'}</p>
+        <p className="text-sm text-muted">New average: {after.confirmed.kmpl} km/l</p>
       </div>
     )
   }
@@ -139,7 +139,7 @@ function Preview({ preview, litres, fullTank }) {
 function Choice({ selected, onClick, children }) {
   return (
     <button type="button" aria-pressed={selected} onClick={onClick}
-      className={`tap rounded-2xl border py-3.5 font-semibold text-sm ${selected ? 'bg-ink text-white border-ink dark:bg-white dark:text-ink dark:border-white' : 'border-black/10 dark:border-white/15'}`}>
+      className={`tap rounded-2xl border py-3.5 font-semibold text-sm ${selected ? 'chip-on' : 'border-line bg-panel'}`}>
       {children}
     </button>
   )
@@ -153,7 +153,7 @@ function Toggle({ checked, onChange, labelledBy }) {
       aria-checked={checked}
       aria-labelledby={labelledBy}
       onClick={() => onChange(!checked)}
-      className={`shrink-0 w-12 h-7 rounded-full relative tap transition-colors ${checked ? 'bg-amber' : 'bg-black/15 dark:bg-white/20'}`}
+      className={`shrink-0 w-12 h-7 rounded-full relative tap transition-colors ${checked ? 'bg-amber' : 'bg-muted/40'}`}
     >
       <span className={`absolute top-0.5 left-0.5 w-6 h-6 bg-white rounded-full shadow transition-transform ${checked ? 'translate-x-5' : ''}`} />
     </button>

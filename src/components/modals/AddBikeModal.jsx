@@ -37,7 +37,7 @@ export default function AddBikeModal({ onClose, onSave }) {
       }
     } catch (err) {
       setBusy(false)
-      return setError(err.message || 'Photo upload failed — you can add one later.')
+      return setError(err.message || 'Photo upload failed. You can add one later.')
     }
 
     const { error } = await onSave({ name, make, odometer_km: Number(odometer) || 0, tank_capacity_l: Number(tank) || null, photo_url })
@@ -51,24 +51,24 @@ export default function AddBikeModal({ onClose, onSave }) {
       <form onSubmit={submit} className="flex flex-col gap-4">
         <div>
           {preview ? (
-            <button type="button" onClick={choosePhoto} className="relative w-full rounded-2xl overflow-hidden border border-black/10 dark:border-white/15">
+            <button type="button" onClick={choosePhoto} className="relative w-full rounded-2xl overflow-hidden border border-line">
               <img src={preview} alt="Bike preview" className="w-full h-40 object-cover" />
               <span className="absolute bottom-2 right-2 bg-black/70 text-white text-xs font-semibold px-2.5 py-1 rounded-full">Change photo</span>
             </button>
           ) : (
             <button type="button" onClick={choosePhoto}
-              className="tap w-full rounded-2xl border-2 border-dashed border-black/15 dark:border-white/20 py-6 flex flex-col items-center gap-2 text-ink/60 dark:text-white/60">
+              className="tap w-full rounded-2xl border-2 border-dashed border-line py-6 flex flex-col items-center gap-2 text-muted">
               <CameraIcon />
               <span className="text-sm font-semibold">Add a photo of your bike</span>
-              <span className="text-xs text-ink/40 dark:text-white/40">Optional — we'll use a clean placeholder if you skip this</span>
+              <span className="text-xs text-muted">Optional. You can add one later.</span>
             </button>
           )}
         </div>
-        <input className="input" placeholder="Nickname — e.g. My Yamaha R15" value={name} onChange={(e) => setName(e.target.value)} required />
-        <input className="input" placeholder="Make & model — e.g. Yamaha R15 V4" value={make} onChange={(e) => setMake(e.target.value)} />
+        <input className="input" placeholder="Nickname, e.g. My Yamaha R15" value={name} onChange={(e) => setName(e.target.value)} required />
+        <input className="input" placeholder="Make & model, e.g. Yamaha R15 V4" value={make} onChange={(e) => setMake(e.target.value)} />
         <input className="input" type="number" min="0" step="0.1" inputMode="decimal" placeholder="Current odometer (km)" value={odometer} onChange={(e) => setOdometer(e.target.value)} />
-        <input className="input" type="number" step="0.1" min="0.5" max="100" inputMode="decimal" placeholder="Fuel tank capacity (litres) — e.g. 11" value={tank} onChange={(e) => setTank(e.target.value)} required />
-        {error && <p className="text-sm text-red-500">{error}</p>}
+        <input className="input" type="number" step="0.1" min="0.5" max="100" inputMode="decimal" placeholder="Fuel tank capacity (litres), e.g. 11" value={tank} onChange={(e) => setTank(e.target.value)} required />
+        {error && <p className="text-sm text-alert">{error}</p>}
         <button className="btn-primary mt-2" disabled={busy}>{busy ? 'Saving…' : 'Add to garage'}</button>
       </form>
     </Sheet>

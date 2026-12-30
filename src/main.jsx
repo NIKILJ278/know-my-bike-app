@@ -8,6 +8,8 @@ import { AuthProvider } from './context/AuthContext.jsx'
 import { SafetyProvider } from './context/SafetyContext.jsx'
 import { BikeProvider } from './context/BikeContext.jsx'
 import { LiveRideProvider } from './context/LiveRideContext.jsx'
+import '@fontsource-variable/anek-latin/wdth.css'
+import { startBackButton } from './lib/backButton'
 import './styles/index.css'
 import 'leaflet/dist/leaflet.css'
 
@@ -21,6 +23,8 @@ if ('serviceWorker' in navigator) {
     })
   })
 }
+
+startBackButton()
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

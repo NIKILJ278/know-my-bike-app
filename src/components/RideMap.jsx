@@ -42,7 +42,7 @@ function riderIcon(rider) {
     el.appendChild(arrow)
   }
   const dot = document.createElement('div')
-  dot.style.cssText = `position:absolute;inset:0;border-radius:50%;background:${rider.color};color:white;border:3px solid white;box-shadow:0 1px 5px rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;font:700 14px Inter,sans-serif;opacity:${rider.stale ? 0.55 : 1}`
+  dot.style.cssText = `position:absolute;inset:0;border-radius:50%;background:${rider.color};color:white;border:3px solid white;box-shadow:0 1px 5px rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;font:700 14px "Anek Latin Variable",sans-serif;opacity:${rider.stale ? 0.55 : 1}`
   dot.textContent = (rider.name || '?')[0].toUpperCase()
   el.appendChild(dot)
   return L.divIcon({ className: '', html: el, iconSize: [34, 34], iconAnchor: [17, 17] })
@@ -186,18 +186,18 @@ export default function RideMap({ stops = [], riders = [], onMapClick, onLocate,
   }, [riders])
 
   return (
-    <div className="relative isolate w-full rounded-2xl overflow-hidden" style={{ height }}>
+    <div className="relative isolate w-full overflow-hidden" style={{ height }}>
       <div ref={containerRef} className="w-full h-full" />
       {offline && (
-        <div className="absolute top-3 left-3 z-10 bg-black/75 text-white text-[11px] font-semibold px-2.5 py-1.5 rounded-full flex items-center gap-1.5">
-          <span className="w-1.5 h-1.5 rounded-full bg-amber" /> Offline — showing cached map
+        <div className="absolute top-3 left-3 z-10 bg-black/75 text-white text-sm font-semibold px-2.5 py-1.5 rounded-full flex items-center gap-1.5">
+          <span className="w-1.5 h-1.5 rounded-full bg-amber" /> Offline, showing saved map
         </div>
       )}
       {riders.length > 0 && (
         <button
           type="button"
           onClick={showEveryone}
-          className="tap absolute top-3 right-3 z-10 h-10 px-4 rounded-full bg-white dark:bg-ink text-ink dark:text-white shadow-card text-sm font-semibold"
+          className="tap absolute top-3 right-3 z-10 h-10 px-4 rounded-lg bg-panel text-fg shadow text-sm font-semibold"
         >
           Show all riders
         </button>
@@ -207,10 +207,10 @@ export default function RideMap({ stops = [], riders = [], onMapClick, onLocate,
         onClick={locateMe}
         disabled={locating}
         aria-label="Use my current location"
-        className="tap absolute bottom-3 right-3 z-10 w-10 h-10 rounded-full bg-white dark:bg-ink text-ink dark:text-white shadow-card flex items-center justify-center disabled:opacity-60"
+        className="tap absolute bottom-3 right-3 z-10 w-10 h-10 rounded-lg bg-panel text-fg shadow flex items-center justify-center disabled:opacity-60"
       >
         {locating ? (
-          <span className="w-4 h-4 rounded-full border-2 border-ink/20 dark:border-white/20 border-t-amber animate-spin" />
+          <span className="w-4 h-4 rounded-full border-2 border-line border-t-amber animate-spin" />
         ) : (
           <LocateIcon />
         )}

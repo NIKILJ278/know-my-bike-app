@@ -29,19 +29,19 @@ export default function RegularCostModal({ bikeName, initial, onClose, onSave, o
     <Sheet title={initial ? 'Edit Regular Cost' : 'Add Regular Cost'} subtitle={`For ${bikeName}`} onClose={onClose}>
       <form onSubmit={submit} className="flex flex-col gap-6">
         <div>
-          <label htmlFor="cost-name" className="block text-sm font-medium text-ink/70 dark:text-white/70 mb-2">Name *</label>
+          <label htmlFor="cost-name" className="block text-sm font-medium text-muted mb-2">Name *</label>
           <input id="cost-name" className="input" placeholder="e.g. Bike EMI" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={60} required />
         </div>
         <div>
-          <label htmlFor="cost-amount" className="block text-sm font-medium text-ink/70 dark:text-white/70 mb-2">Amount (₹) *</label>
+          <label htmlFor="cost-amount" className="block text-sm font-medium text-muted mb-2">Amount (₹) *</label>
           <input id="cost-amount" className="input" type="number" min="0.01" step="0.01" inputMode="decimal" placeholder="0" value={amount} onChange={(e) => setAmount(e.target.value)} required />
         </div>
         <Choice label="How often" options={FREQUENCIES} value={frequency} onChange={setFrequency} />
         <Choice label="Category" options={EXPENSE_CATEGORIES.map((c) => [c, c])} value={category} onChange={setCategory} />
-        {error && <p className="text-sm text-red-500">{error}</p>}
+        {error && <p className="text-sm text-alert">{error}</p>}
         <button className="btn-primary" disabled={busy || !label.trim()}>{busy ? 'Saving…' : 'Save'}</button>
         {initial && (
-          <button type="button" disabled={busy} onClick={() => run(onDelete)} className="text-sm text-red-500 font-semibold">
+          <button type="button" disabled={busy} onClick={() => run(onDelete)} className="text-sm text-alert font-semibold">
             Delete regular cost
           </button>
         )}
@@ -53,12 +53,12 @@ export default function RegularCostModal({ bikeName, initial, onClose, onSave, o
 function Choice({ label, options, value, onChange }) {
   return (
     <div>
-      <p className="text-sm font-medium text-ink/70 dark:text-white/70 mb-2">{label}</p>
+      <p className="text-sm font-medium text-muted mb-2">{label}</p>
       <div className="flex flex-wrap gap-2">
         {options.map(([key, text]) => (
           <button
             type="button" key={key} onClick={() => onChange(key)} aria-pressed={value === key}
-            className={`chip ${value === key ? 'bg-ink text-white border-ink dark:bg-white dark:text-ink dark:border-white' : 'border-black/10 dark:border-white/15'}`}
+            className={`chip ${value === key ? 'chip-on' : 'border-line'}`}
           >{text}</button>
         ))}
       </div>

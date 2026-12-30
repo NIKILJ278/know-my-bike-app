@@ -2,64 +2,93 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --ground: 233 235 236;
+  --panel: 255 255 255;
+  --line: 218 221 223;
+  --fg: 27 29 32;
+  --muted: 88 94 101;
+  --link: 134 80 0;
+  --alert: 179 38 30;
+  --ok: 27 104 68;
+}
+
+.dark {
+  --ground: 22 24 27;
+  --panel: 34 37 41;
+  --line: 54 58 63;
+  --fg: 241 242 243;
+  --muted: 166 172 178;
+  --link: 242 169 59;
+  --alert: 255 138 128;
+  --ok: 116 201 157;
+}
+
 html, body, #root {
   height: 100%;
 }
 
 body {
-  @apply font-body bg-bg-light text-ink dark:bg-bg-dark dark:text-surface-light;
+  @apply font-body bg-ground text-fg text-base;
   -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
 }
 
-h1, h2, h3 {
-  font-family: 'Manrope', sans-serif;
+/* Titles and figures use the narrow cut of the same typeface. */
+h1, h2, h3, .font-display {
+  font-stretch: 85%;
 }
+
+/* Buttons don't pick this up from the heading they sit in. */
+button { font-stretch: inherit; }
 
 ::-webkit-scrollbar { width: 0; height: 0; }
 
-.tap {
-  @apply active:scale-[0.97] transition-transform duration-100;
-}
+:focus-visible { outline: 2px solid rgb(var(--link)); outline-offset: 2px; }
 
-.pill-tab {
-  @apply flex-1 text-center py-2.5 rounded-full text-sm font-semibold whitespace-nowrap;
-}
+@layer components {
+  .tap { @apply active:opacity-60 transition-opacity duration-100; }
 
-.chip {
-  @apply px-4 py-2 rounded-full text-sm font-medium border whitespace-nowrap tap;
-}
+  .chip { @apply px-3.5 h-10 rounded-lg text-[15px] font-medium border whitespace-nowrap tap bg-panel; }
+  .chip-on { @apply bg-fg text-ground border-fg; }
 
-.input {
-  @apply w-full rounded-2xl border border-black/10 dark:border-white/10 bg-transparent px-4 py-3.5 text-base
-    placeholder:text-ink/40 dark:placeholder:text-white/40 outline-none focus:border-amber focus:ring-2 focus:ring-amber/30;
-}
+  .input {
+    @apply w-full rounded-lg border border-line bg-panel px-3.5 py-3 text-base text-fg
+      placeholder:text-muted/70 outline-none focus:border-fg focus:ring-1 focus:ring-fg;
+  }
 
-.btn-primary {
-  @apply w-full rounded-2xl bg-amber text-ink font-semibold py-3.5 text-center tap shadow-card disabled:opacity-50;
-}
+  .btn-primary { @apply w-full rounded-lg bg-amber text-ink font-semibold py-3.5 text-center tap disabled:opacity-50; }
+  .btn-dark { @apply w-full rounded-lg bg-fg text-ground font-semibold py-3.5 text-center tap; }
 
-.btn-dark {
-  @apply w-full rounded-2xl bg-ink text-white dark:bg-white dark:text-ink font-semibold py-3.5 text-center tap;
-}
+  .card { @apply bg-panel rounded-xl; }
 
-.card {
-  @apply bg-surface-muted dark:bg-surface-darkmuted rounded-2xl;
+  /* A group of rows, the way phone settings lists are built. */
+  .list { @apply bg-panel rounded-xl divide-y divide-line overflow-hidden; }
+  .row { @apply w-full flex items-center gap-3 px-4 py-3 min-h-[3.5rem] text-left; }
+
+  .section-title { @apply font-display font-semibold text-lg leading-tight; }
 }
 
 /* iPhone collapses an empty date field and centres the text in a filled one. */
 input[type='date'].input {
   -webkit-appearance: none;
   appearance: none;
-  min-height: 3.375rem;
+  min-height: 3.125rem;
 }
 input[type='date'].input::-webkit-date-and-time-value { text-align: left; }
 
 @layer utilities {
-  /* Every page starts with one of these two. They grow just enough to clear
-     the iPhone notch / Dynamic Island, and stay the same everywhere else. */
-  .pt-14 { padding-top: max(3.5rem, calc(env(safe-area-inset-top) + 0.75rem)); }
+  /* Clears the clock, notch or Dynamic Island on phones that draw behind it. */
+  .safe-top { padding-top: env(safe-area-inset-top); }
   .pt-16 { padding-top: max(4rem, calc(env(safe-area-inset-top) + 1.25rem)); }
+  .above-tabs { bottom: calc(4.75rem + env(safe-area-inset-bottom)); }
+  .safe-bottom { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
 }
+
+.sheet { animation: sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes sheet-in { from { transform: translateY(100%); } }
+
+.odometer-wheel { transition: transform 700ms cubic-bezier(0.3, 0, 0.2, 1); }
 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }

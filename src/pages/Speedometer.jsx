@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import Odometer from '../components/Odometer.jsx'
+import { ChevronLeftIcon } from '../components/icons/Icon.jsx'
 import { useSosTap } from '../components/SosButton.jsx'
 import { useAutoCrashDetection, useSafety } from '../context/SafetyContext'
 import { watchSpeed, watchHeading, requestHeadingPermission } from '../lib/location'
@@ -178,86 +180,62 @@ export default function Speedometer() {
   const sweepDeg = pct * 270 // gauge sweeps 270° (like a real dashboard dial)
 
   return (
-    <div className="min-h-screen bg-ink text-white flex flex-col px-6 pt-14 pb-10">
-      <div className="flex items-center justify-between mb-2">
-        <button onClick={goBack} aria-label="Back" className="tap w-10 h-10 rounded-full bg-white/10 flex items-center justify-center">
-          <BackIcon />
-        </button>
-        <p className="text-sm font-semibold text-white/50">Speedometer</p>
-        <button onClick={resetMax} className="text-sm font-semibold text-amber">Reset</button>
-      </div>
+    <div className="dark min-h-dvh bg-ground text-fg">
+      <div className="max-w-lg mx-auto min-h-dvh flex flex-col safe-top safe-bottom">
+        <div className="h-14 flex items-center pl-1 pr-4 shrink-0">
+          <button onClick={goBack} aria-label="Back" className="tap w-11 h-11 flex items-center justify-center"><ChevronLeftIcon size={24} /></button>
+          <h1 className="flex-1 text-xl font-display font-semibold">Speedometer</h1>
+          <button onClick={tapSos} aria-label="SOS: text my emergency contacts" className="tap h-11 px-4 rounded-lg bg-red-600 text-white font-semibold">SOS</button>
+        </div>
 
-      <div className="flex-1 flex flex-col items-center justify-center">
-        <div className="flex items-center gap-1.5 mb-1">
-          <span className={`w-1.5 h-1.5 rounded-full ${error ? 'bg-red-400' : tracking ? 'bg-emerald-400 animate-pulse' : 'bg-white/20'}`} />
-          <p className="text-[11px] font-semibold text-white/40 uppercase tracking-wide">
-            {error ? 'GPS unavailable' : tracking ? 'GPS live' : 'Starting GPS…'}
+        <div className="flex-1 flex flex-col items-center justify-center px-4">
+          <p role="status" className={`text-[15px] mb-3 ${error ? 'text-alert' : 'text-muted'}`}>
+            {error || (tracking ? `GPS on${accuracy ? `, accurate to ${accuracy.toFixed(0)} m` : ''}` : 'Starting GPS…')}
           </p>
+
+          <Gauge speed={displaySpeed} sweepDeg={sweepDeg} max={MAX_GAUGE} />
+
+          {!error && speed === 0 && tracking && <p className="text-sm text-muted">Speed shows once you're moving</p>}
         </div>
 
-        <Gauge speed={displaySpeed} sweepDeg={sweepDeg} max={MAX_GAUGE} />
-
-        <div className="flex gap-10 mt-6">
-          <div className="text-center">
-            <p className="text-2xl font-display font-extrabold">{maxSpeed.toFixed(0)}</p>
-            <p className="text-[11px] font-semibold text-white/40 uppercase tracking-wide mt-0.5">Top speed</p>
+        <div className="px-4 pt-4 flex flex-col gap-3 shrink-0">
+          <div className="grid grid-cols-3 text-center">
+            <Reading value={rideDistance.toFixed(1)} label="km this ride" />
+            <button onClick={resetMax} aria-label={`Top speed ${maxSpeed.toFixed(0)} km/h. Reset`} className="tap"><Reading value={maxSpeed.toFixed(0)} label="reset top speed" /></button>
+            {headingBlocked
+              ? <button onClick={enableCompass} className="tap text-link font-medium">Turn on compass</button>
+              : <Reading value={heading == null ? '–' : headingLabel(displayHeading)} label={heading == null ? 'no compass' : `${Math.round(displayHeading) % 360}° heading`} />}
           </div>
-          <div className="text-center">
-            <p className="text-2xl font-display font-extrabold">{accuracy ? `±${accuracy.toFixed(0)}m` : '—'}</p>
-            <p className="text-[11px] font-semibold text-white/40 uppercase tracking-wide mt-0.5">GPS accuracy</p>
-          </div>
-        </div>
 
-        {activeBike && (
-          <div className="w-full max-w-xs mt-8 text-center">
-            <p className="text-2xl font-display font-extrabold tabular-nums">
-              ≈ {(Number(activeBike.odometer_km || 0) + rideDistance).toLocaleString('en-IN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km
-            </p>
-            <p className="text-sm text-white/60 mt-0.5">Live odometer for {activeBike.name} · this ride {rideDistance.toFixed(1)} km</p>
-            {hasRide && (
-              <button onClick={saveRide} disabled={savingRide} className="btn-primary mt-4">
-                {savingRide ? 'Saving…' : `Add ${rideDistance.toFixed(1)} km to odometer`}
-              </button>
-            )}
-            {rideError && !leaving && <p role="alert" className="text-sm text-red-400 mt-3">{rideError}</p>}
-            <p className="text-xs text-white/60 mt-3">Keep this screen open while you ride. GPS distance is an estimate until your next fuel fill or odometer update.</p>
-          </div>
-        )}
-
-        <div className="w-full max-w-xs mt-8 rounded-3xl bg-white/[0.04] border border-white/10 px-6 py-6 flex flex-col items-center">
-          <p className="text-[11px] font-semibold text-white/40 uppercase tracking-wide mb-4">Compass</p>
-          {headingBlocked ? (
-            <button onClick={enableCompass} className="chip border-white/15 text-white/70">Enable compass</button>
-          ) : (
-            <Compass heading={displayHeading} rawHeading={heading} />
+          {activeBike && (
+            <div className="card p-4">
+              <div className="flex items-end justify-between gap-3">
+                <div>
+                  <Odometer km={Number(activeBike.odometer_km || 0) + rideDistance} />
+                  <p className="text-sm text-muted mt-2">{activeBike.name}, km by GPS</p>
+                </div>
+                {hasRide && (
+                  <button onClick={saveRide} disabled={savingRide} className="btn-primary w-auto px-4">
+                    {savingRide ? 'Saving…' : `Add ${rideDistance.toFixed(1)} km`}
+                  </button>
+                )}
+              </div>
+              {rideError && !leaving && <p role="alert" className="text-sm text-alert mt-3">{rideError}</p>}
+              <p className="text-sm text-muted mt-3">Keep this screen open while you ride. It's an estimate until your next fuel fill or odometer update.</p>
+            </div>
           )}
+          {safety.guard && <button onClick={() => navigate('/safety')} className="tap text-sm font-medium text-muted py-1">Crash detection is on</button>}
         </div>
-
-        <button onClick={tapSos} aria-label="SOS: text my emergency contacts" className="tap w-full max-w-xs mt-6 rounded-2xl bg-red-600 font-display font-extrabold text-lg py-4">
-          SOS
-        </button>
-        {safety.guard && (
-          <button onClick={() => navigate('/safety')} className="text-sm font-semibold text-white/70 mt-3">Crash detection is on</button>
-        )}
-
-        {error && (
-          <p className="text-sm text-red-400 mt-6 text-center max-w-xs">{error}</p>
-        )}
-        {!error && speed === 0 && tracking && (
-          <p className="text-xs text-white/30 mt-6 text-center max-w-xs">
-            Speed reads 0 until you're moving — GPS speed only updates while in motion, outdoors, with a clear sky view.
-          </p>
-        )}
       </div>
 
       {leaving && (
         <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/60 px-6 pb-8 sm:pb-0" onClick={() => setLeaving(false)}>
-          <div role="dialog" aria-modal="true" aria-labelledby="leave-ride-title" className="w-full max-w-sm bg-surface-dark rounded-2xl p-6" onClick={(e) => e.stopPropagation()}>
-            <h2 id="leave-ride-title" className="text-lg font-display font-extrabold mb-1.5">Add this ride to your odometer?</h2>
-            <p className="text-white/70 text-sm mb-6">You rode {rideDistance.toFixed(1)} km with this screen open.</p>
-            {rideError && <p role="alert" className="text-sm text-red-400 mb-4">{rideError}</p>}
+          <div role="dialog" aria-modal="true" aria-labelledby="leave-ride-title" className="w-full max-w-sm bg-panel text-fg rounded-2xl p-6" onClick={(e) => e.stopPropagation()}>
+            <h2 id="leave-ride-title" className="text-lg font-display font-semibold mb-1.5">Add this ride to your odometer?</h2>
+            <p className="text-muted text-sm mb-6">You rode {rideDistance.toFixed(1)} km with this screen open.</p>
+            {rideError && <p role="alert" className="text-sm text-alert mb-4">{rideError}</p>}
             <button onClick={saveAndLeave} disabled={savingRide} className="btn-primary">{savingRide ? 'Saving…' : `Add ${rideDistance.toFixed(1)} km`}</button>
-            <button onClick={discardAndLeave} disabled={savingRide} className="tap w-full py-3 mt-2 font-semibold text-white/70">Don't add it</button>
+            <button onClick={discardAndLeave} disabled={savingRide} className="tap w-full py-3 mt-2 font-semibold text-muted">Don't add it</button>
           </div>
         </div>
       )}
@@ -272,9 +250,9 @@ function Gauge({ speed, sweepDeg, max }) {
   const startAngle = -225 // dial starts at bottom-left
   const totalSweep = 270
 
-  const polarToXY = (angleDeg) => {
+  const polarToXY = (angleDeg, radius = r) => {
     const rad = (angleDeg * Math.PI) / 180
-    return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)]
+    return [cx + radius * Math.cos(rad), cy + radius * Math.sin(rad)]
   }
   const arcPath = (fromDeg, toDeg) => {
     const [x1, y1] = polarToXY(fromDeg)
@@ -286,76 +264,28 @@ function Gauge({ speed, sweepDeg, max }) {
   const ticks = Array.from({ length: 9 }, (_, i) => {
     const val = Math.round((max / 8) * i)
     const angle = startAngle + (totalSweep * i) / 8
-    const [x, y] = polarToXY(angle)
+    const [x, y] = polarToXY(angle, r - 22) // inside the arc, so it never covers a number
     return { val, x, y }
   })
 
   return (
-    <svg width="280" height="230" viewBox="0 0 280 230">
-      <path d={arcPath(startAngle, startAngle + totalSweep)} fill="none" stroke="#ffffff1a" strokeWidth="14" strokeLinecap="round" />
-      <path d={arcPath(startAngle, startAngle + sweepDeg)} fill="none" stroke="#F2A93B" strokeWidth="14" strokeLinecap="round" />
+    <svg viewBox="0 0 280 236" className="w-full max-w-[22rem]" role="img" aria-label={`${speed.toFixed(0)} km/h`}>
+      <path d={arcPath(startAngle, startAngle + totalSweep)} fill="none" stroke="#ffffff1a" strokeWidth="10" />
+      <path d={arcPath(startAngle, startAngle + sweepDeg)} fill="none" stroke="#F2A93B" strokeWidth="10" />
       {ticks.map((t, i) => (
-        <text key={i} x={t.x} y={t.y} fill="#ffffff55" fontSize="11" fontWeight="700" textAnchor="middle" dominantBaseline="middle">{t.val}</text>
+        <text key={i} x={t.x} y={t.y} fill="#A6ACB2" fontSize="12" fontWeight="500" textAnchor="middle" dominantBaseline="middle">{t.val}</text>
       ))}
-      <text x={cx} y={cy - 6} textAnchor="middle" fontSize="52" fontWeight="800" fill="#ffffff" fontFamily="inherit">{speed.toFixed(0)}</text>
-      <text x={cx} y={cy + 22} textAnchor="middle" fontSize="13" fontWeight="600" fill="#ffffff88">km/h</text>
+      <text x={cx} y={cy + 18} textAnchor="middle" fontSize="84" fontWeight="600" fill="#ffffff" className="font-display tabular-nums">{speed.toFixed(0)}</text>
+      <text x={cx} y={cy + 46} textAnchor="middle" fontSize="16" fill="#A6ACB2">km/h</text>
     </svg>
   )
 }
 
-function Compass({ heading, rawHeading }) {
-  const size = 132
-  const c = size / 2
-  const r = c - 10
-
-  if (rawHeading == null) {
-    return (
-      <div className="flex flex-col items-center gap-2 opacity-50">
-        <div style={{ width: size, height: size }} className="rounded-full border-2 border-white/20 flex items-center justify-center">
-          <CompassIcon />
-        </div>
-        <p className="text-[11px] font-semibold text-white/40 uppercase tracking-wide">Waiting for compass…</p>
-      </div>
-    )
-  }
-
+function Reading({ value, label }) {
   return (
-    <div className="flex flex-col items-center gap-2">
-      <div style={{ width: size, height: size }} className="relative rounded-full border-2 border-white/15 bg-white/5">
-        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="absolute inset-0">
-          {['N', 'E', 'S', 'W'].map((label, i) => {
-            const angle = i * 90
-            const rad = (angle * Math.PI) / 180
-            const x = c + (r - 12) * Math.sin(rad)
-            const y = c - (r - 12) * Math.cos(rad)
-            return (
-              <text key={label} x={x} y={y} fill={label === 'N' ? '#F2A93B' : '#ffffff55'} fontSize="13" fontWeight="800" textAnchor="middle" dominantBaseline="middle">
-                {label}
-              </text>
-            )
-          })}
-          {/* Needle rotates opposite to heading so it always points toward true North */}
-          <g transform={`rotate(${-heading} ${c} ${c})`}>
-            <path d={`M ${c} ${c - r + 12} L ${c - 6} ${c} L ${c} ${c - 7} L ${c + 6} ${c} Z`} fill="#F2A93B" />
-            <path d={`M ${c} ${c + r - 12} L ${c - 5} ${c} L ${c} ${c + 6} L ${c + 5} ${c} Z`} fill="#ffffff55" />
-          </g>
-          <circle cx={c} cy={c} r="4" fill="#ffffff" />
-        </svg>
-      </div>
-      <p className="text-base font-display font-bold text-white/85 mt-1">{Math.round(heading)}° {headingLabel(heading)}</p>
-    </div>
+    <span className="block">
+      <span className="block font-display font-semibold text-3xl leading-none tabular-nums">{value}</span>
+      <span className="block text-sm text-muted mt-1">{label}</span>
+    </span>
   )
-}
-
-function CompassIcon() {
-  return (
-    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" className="text-white/40">
-      <circle cx="12" cy="12" r="9" />
-      <path d="m14.5 9.5-2 5-2.5-2.5z" />
-    </svg>
-  )
-}
-
-function BackIcon() {
-  return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg>
 }

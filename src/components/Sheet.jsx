@@ -1,17 +1,26 @@
+import { useId } from 'react'
+import { createPortal } from 'react-dom'
+import { useCloseOnBack } from '../lib/backButton'
+import { CloseIcon } from './icons/Icon.jsx'
+
 export default function Sheet({ title, subtitle, onClose, children }) {
-  return (
-    <div className="fixed inset-0 z-50 bg-bg-light dark:bg-bg-dark text-ink dark:text-white overflow-y-auto">
-      <div className="max-w-lg mx-auto px-6 pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-[calc(env(safe-area-inset-bottom)+2.5rem)]">
-        <button onClick={onClose} aria-label="Close" className="tap mb-6 -ml-1">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-            <path d="M18 6 6 18M6 6l12 12" />
-          </svg>
-        </button>
-        <h1 className="text-2xl font-display font-extrabold">{title}</h1>
-        {subtitle && <p className="text-ink/50 dark:text-white/50 mt-1">{subtitle}</p>}
-        <div className="h-px bg-black/10 dark:bg-white/10 my-6" />
-        {children}
+  const titleId = useId()
+  useCloseOnBack(onClose)
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50">
+      <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="sheet w-full max-w-lg max-h-[92dvh] flex flex-col bg-ground text-fg rounded-t-2xl">
+        <div className="flex items-start gap-3 pl-5 pr-2 pt-4 pb-3 shrink-0">
+          <div className="flex-1 min-w-0">
+            <h1 id={titleId} className="text-2xl leading-tight font-display font-semibold">{title}</h1>
+            {subtitle && <p className="text-muted text-[15px]">{subtitle}</p>}
+          </div>
+          <button onClick={onClose} aria-label="Close" className="tap w-11 h-11 -mt-1.5 flex items-center justify-center shrink-0"><CloseIcon size={24} /></button>
+        </div>
+        <div className="overflow-y-auto px-5 pt-1" style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }}>
+          {children}
+        </div>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }

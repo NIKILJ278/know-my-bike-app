@@ -1,8 +1,8 @@
-import { Outlet } from 'react-router-dom'
-import { useEffect, useRef } from 'react'
+import { Outlet, useLocation } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
 import BottomNav from './BottomNav.jsx'
 import { useAuth } from '../context/AuthContext'
-import SosButton from './SosButton.jsx'
+import LogEntry from './LogEntry.jsx'
 import { useBikes } from '../context/BikeContext'
 import { useUserReport } from '../hooks/useUserReport'
 import { useOnlineStatus } from '../hooks/useOnlineStatus'
@@ -26,21 +26,27 @@ function NotificationsBridge() {
   return null
 }
 
+const TABS = ['/', '/logbook', '/rides', '/profile']
+
 export default function Layout() {
   const online = useOnlineStatus()
+  const { pathname } = useLocation()
+  const [log, setLog] = useState(null) // { kind } while something is being added
+  const onTab = TABS.includes(pathname)
+
+  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+
   return (
-    <div className="min-h-screen bg-bg-light dark:bg-bg-dark text-ink dark:text-white pb-24">
-      <div className="max-w-lg mx-auto min-h-screen relative">
-        <NotificationsBridge />
-        {!online && (
-          <div className="sticky top-0 z-50 bg-amber text-ink text-xs font-semibold text-center pb-1.5 pt-[calc(env(safe-area-inset-top)+0.375rem)]">
-            You're offline — showing your last saved data
-          </div>
-        )}
-        <Outlet />
-        <SosButton />
-        <BottomNav />
-      </div>
+    <div className={`max-w-lg mx-auto min-h-dvh ${onTab ? 'pb-[calc(5.5rem+env(safe-area-inset-bottom))]' : ''}`}>
+      <NotificationsBridge />
+      {!online && (
+        <div role="status" className="safe-top bg-amber text-ink">
+          <p className="text-sm font-medium text-center py-1.5">You're offline. This is your last saved data.</p>
+        </div>
+      )}
+      <Outlet context={{ openLog: (kind) => setLog({ kind }) }} />
+      {onTab && <BottomNav onLog={() => setLog({})} />}
+      {log && <LogEntry kind={log.kind} onClose={() => setLog(null)} />}
     </div>
   )
 }

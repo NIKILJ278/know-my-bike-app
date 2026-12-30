@@ -57,7 +57,7 @@ export default function LogTripModal({ bikeName, startOdometer = 0, onClose, onS
           <div className="flex gap-2 overflow-x-auto -mx-1 px-1 pb-1">
             {PURPOSES.map((p) => (
               <button type="button" key={p} onClick={() => setPurpose(p)}
-                className={`chip shrink-0 ${purpose === p ? 'bg-ink text-white border-ink dark:bg-white dark:text-ink dark:border-white' : 'border-black/10 dark:border-white/15'}`}>
+                className={`chip shrink-0 ${purpose === p ? 'chip-on' : 'border-line'}`}>
                 {p}
               </button>
             ))}
@@ -79,8 +79,8 @@ export default function LogTripModal({ bikeName, startOdometer = 0, onClose, onS
               </Field>
             </div>
             <div className="card px-4 py-3.5 flex items-center justify-between">
-              <span className="text-sm font-semibold text-ink/60 dark:text-white/60">Distance (auto-calculated)</span>
-              <span className="font-display font-extrabold text-lg">{distance ? `${distance} km` : '—'}</span>
+              <span className="text-sm font-semibold text-muted">Distance (auto-calculated)</span>
+              <span className="font-display font-semibold text-lg">{distance ? `${distance} km` : '—'}</span>
             </div>
           </>
         )}
@@ -93,11 +93,11 @@ export default function LogTripModal({ bikeName, startOdometer = 0, onClose, onS
           <input className="input" type="number" min="0" inputMode="numeric" placeholder="Minutes" value={duration} onChange={(e) => setDuration(e.target.value)} />
         </Field>
 
-        <Field label="Custom title (optional — we'll suggest one otherwise)">
+        <Field label="Custom title (optional)">
           <input className="input" placeholder={endPlace ? `${purpose} · ${endPlace}` : purpose} value={customTitle} onChange={(e) => setCustomTitle(e.target.value)} />
         </Field>
 
-        {error && <p className="text-sm text-red-500">{error}</p>}
+        {error && <p className="text-sm text-alert">{error}</p>}
         <button className="btn-primary" disabled={busy}>{busy ? 'Saving…' : isEdit ? 'Save Changes' : 'Save Trip'}</button>
       </form>
     </Sheet>
@@ -107,7 +107,7 @@ export default function LogTripModal({ bikeName, startOdometer = 0, onClose, onS
 function Field({ label, children }) {
   return (
     <div>
-      <label className="block text-sm font-medium text-ink/70 dark:text-white/70 mb-2">{label}</label>
+      <label className="block text-sm font-medium text-muted mb-2">{label}</label>
       {children}
     </div>
   )

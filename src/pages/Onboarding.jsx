@@ -37,24 +37,24 @@ export default function Onboarding() {
   if (bikesLoading || bikes.length > 0) return null
 
   return (
-    <div className="min-h-screen flex flex-col bg-bg-light dark:bg-bg-dark text-ink dark:text-white px-6 pt-16 pb-10">
+    <div className="min-h-screen flex flex-col bg-ground text-fg px-6 pt-16 pb-10">
       <div className="max-w-sm w-full mx-auto flex-1 flex flex-col">
         <BikeLogo size={34} className="text-amber mb-4" />
-        <h1 className="text-3xl font-display font-extrabold">Add your first ride</h1>
-        <p className="text-ink/50 dark:text-white/50 mt-1 mb-8">Set up your garage to start logging fuel, service and trips.</p>
+        <h1 className="text-3xl font-display font-semibold">Add your first ride</h1>
+        <p className="text-muted mt-1 mb-8">Set up your garage to start logging fuel, service and trips.</p>
 
         <BikeInvites />
 
         <form onSubmit={submit} className="flex flex-col gap-4">
-          <input className="input" placeholder="Nickname — e.g. My Yamaha R15" value={name} onChange={(e) => setName(e.target.value)} required />
-          <input className="input" placeholder="Make & model — e.g. Yamaha R15 V4" value={make} onChange={(e) => setMake(e.target.value)} />
+          <input className="input" placeholder="Nickname, e.g. My Yamaha R15" value={name} onChange={(e) => setName(e.target.value)} required />
+          <input className="input" placeholder="Make & model, e.g. Yamaha R15 V4" value={make} onChange={(e) => setMake(e.target.value)} />
           <input className="input" type="number" min="0" step="0.1" inputMode="decimal" placeholder="Current odometer (km)" value={odometer} onChange={(e) => setOdometer(e.target.value)} />
-          <input className="input" type="number" step="0.1" min="0.5" max="100" inputMode="decimal" placeholder="Fuel tank capacity (litres) — e.g. 11" value={tank} onChange={(e) => setTank(e.target.value)} required />
-          {error && <p className="text-sm text-red-500">{error}</p>}
+          <input className="input" type="number" step="0.1" min="0.5" max="100" inputMode="decimal" placeholder="Fuel tank capacity (litres), e.g. 11" value={tank} onChange={(e) => setTank(e.target.value)} required />
+          {error && <p className="text-sm text-alert">{error}</p>}
           <button className="btn-primary mt-2" disabled={busy}>{busy ? 'Saving…' : 'Add to garage'}</button>
         </form>
 
-        <button onClick={signOut} className="text-sm text-ink/40 dark:text-white/40 mt-10 self-center">Log out</button>
+        <button onClick={signOut} className="text-sm text-muted mt-10 self-center">Log out</button>
       </div>
     </div>
   )

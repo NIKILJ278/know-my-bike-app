@@ -54,7 +54,7 @@ export default function AddStopModal({ onClose, onAdd, presetCoords }) {
       <div className="flex flex-col gap-4">
         <input
           className="input"
-          placeholder="Search a place — e.g. Nandi Hills"
+          placeholder="Search a place, e.g. Nandi Hills"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           autoFocus={!presetCoords}
@@ -62,18 +62,18 @@ export default function AddStopModal({ onClose, onAdd, presetCoords }) {
 
         {query.trim().length >= 2 && (
           <div className="flex flex-col -mt-2 max-h-48 overflow-y-auto">
-            {searching && <p className="text-sm text-ink/40 dark:text-white/40 py-2">Searching…</p>}
+            {searching && <p className="text-sm text-muted py-2">Searching…</p>}
             {!searching && results.map((r, i) => (
               <button
                 key={i}
                 onClick={() => pickSearchResult(r)}
-                className="tap text-left py-2.5 border-b border-black/5 dark:border-white/10 last:border-0"
+                className="tap text-left py-2.5 border-b border-line last:border-0"
               >
                 <p className="font-semibold text-sm truncate">{r.label}</p>
               </button>
             ))}
             {!searching && results.length === 0 && (
-              <p className="text-sm text-ink/40 dark:text-white/40 py-2">No places found — tap the map below to drop a pin instead.</p>
+              <p className="text-sm text-muted py-2">No places found. Tap the map below to drop a pin instead.</p>
             )}
           </div>
         )}
@@ -90,7 +90,7 @@ export default function AddStopModal({ onClose, onAdd, presetCoords }) {
           <div className="flex gap-2">
             <input
               className="input"
-              placeholder="Label this spot — e.g. Lunch stop"
+              placeholder="Label this spot, e.g. Lunch stop"
               value={customLabel}
               onChange={(e) => setCustomLabel(e.target.value)}
             />
@@ -103,7 +103,7 @@ export default function AddStopModal({ onClose, onAdd, presetCoords }) {
             </button>
           </div>
         )}
-        {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
+        {error && <p role="alert" className="text-sm text-alert">{error}</p>}
       </div>
     </Sheet>
   )

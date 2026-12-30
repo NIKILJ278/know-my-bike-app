@@ -2,15 +2,16 @@ import { useEffect, useRef, useState } from 'react'
 import { useBikes } from '../context/BikeContext'
 import { supabase } from '../lib/supabaseClient'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
-import { BotIcon, WarningIcon, WrenchIcon, LeafIcon, FlagIcon, SearchIcon } from '../components/icons/Icon.jsx'
+import { BackHeader } from '../components/Header.jsx'
+import { ChevronRightIcon } from '../components/icons/Icon.jsx'
 
 const HISTORY_LIMIT = 100
 
 const PROMPTS = [
-  { icon: WrenchIcon, text: 'Suggest a service schedule' },
-  { icon: LeafIcon, text: 'How to improve my mileage?' },
-  { icon: FlagIcon, text: "What's due soon on my bike?" },
-  { icon: SearchIcon, text: 'Recommended tyre pressure' },
+  'Suggest a service schedule',
+  'How can I improve my mileage?',
+  "What's due soon on my bike?",
+  'What tyre pressure should I use?',
 ]
 
 // Each bike has its own saved chat, so switching bikes starts this screen afresh.
@@ -105,62 +106,22 @@ function BikeChat({ activeBike }) {
   }
 
   return (
-    <div className="flex flex-col h-screen bg-bg-light dark:bg-bg-dark">
-      <div className="px-6 pt-14 pb-4 shrink-0 border-b border-black/5 dark:border-white/5">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-amber/15 flex items-center justify-center shrink-0">
-            <BotIcon size={20} className="text-amber" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <h1 className="text-xl font-display font-extrabold leading-tight">Ask AI</h1>
-            <p className="text-ink/45 dark:text-white/45 text-[13px] mt-0.5 truncate">
-              {activeBike ? `Tuned to your ${activeBike.name}` : 'Maintenance, mileage & mods'}
-            </p>
-          </div>
-          {bikeId && messages.length > 0 && !busy && (
-            <button onClick={() => setConfirmClear(true)} className="tap text-sm font-semibold text-ink/50 dark:text-white/50 shrink-0">Clear</button>
-          )}
-        </div>
+    <div className="flex flex-col h-dvh">
+      <BackHeader title="Ask AI" to="/">
+        {bikeId && messages.length > 0 && !busy && (
+          <button onClick={() => setConfirmClear(true)} className="tap h-11 text-link font-medium">Clear</button>
+        )}
+      </BackHeader>
 
-        {/* Always visible, not buried at the bottom of an empty state you
-            scroll past after the first message — the reliability note
-            stays in view (compact) for the whole conversation. */}
-        <div className="mt-3.5 flex items-start gap-2 rounded-xl bg-surface-muted dark:bg-surface-darkmuted px-3 py-2.5">
-          <SearchIcon size={13} className="text-ink/40 dark:text-white/40 mt-0.5 shrink-0" />
-          <p className="text-[11.5px] leading-snug text-ink/50 dark:text-white/50">
-            Answers use live web search for model-specific numbers, but can still be wrong — verify anything safety-critical in your owner's manual.
-          </p>
-        </div>
-      </div>
-
-      <div ref={scrollRef} className="flex-1 overflow-y-auto px-6">
+      <div ref={scrollRef} className="flex-1 overflow-y-auto px-4">
         {loadingHistory && messages.length === 0 ? (
-          <p className="text-center text-sm text-ink/45 dark:text-white/45 pt-10">Loading your chat…</p>
+          <p className="text-center text-sm text-muted pt-10">Loading your chat…</p>
         ) : messages.length === 0 ? (
-          <div className="flex flex-col pt-8 pb-6">
-            <div className="flex flex-col items-center text-center mb-7">
-              <div className="w-16 h-16 rounded-2xl bg-amber/15 flex items-center justify-center mb-4">
-                <BotIcon size={28} className="text-amber" />
-              </div>
-              <p className="font-display font-bold text-lg">Ask me anything</p>
-              <p className="text-ink/45 dark:text-white/45 text-sm mt-1 max-w-[260px]">
-                {activeBike ? `About your ${activeBike.name} — service, mileage, mods, or anything else.` : 'About maintenance, mileage, mods, or anything else on two wheels.'}
-              </p>
-            </div>
-
-            <p className="text-ink/35 dark:text-white/35 text-[11px] font-semibold uppercase tracking-wide mb-2.5 px-1">Try asking</p>
-            <div className="grid grid-cols-2 gap-2.5">
-              {PROMPTS.map(({ icon: PromptIcon, text }) => (
-                <button
-                  key={text}
-                  onClick={() => send(text)}
-                  className="tap flex flex-col gap-2.5 rounded-2xl bg-surface-muted dark:bg-surface-darkmuted px-3.5 py-3.5 text-left h-[104px]"
-                >
-                  <span className="w-9 h-9 rounded-full bg-amber/15 flex items-center justify-center shrink-0">
-                    <PromptIcon size={16} className="text-amber" />
-                  </span>
-                  <span className="text-[13px] font-semibold text-ink dark:text-white leading-snug">{text}</span>
-                </button>
+          <div className="py-5">
+            <p className="text-muted mb-4">Answers are about your {activeBike?.name || 'bike'}, using live web search. They can be wrong, so check anything safety-critical in your owner's manual.</p>
+            <div className="list">
+              {PROMPTS.map((text) => (
+                <button key={text} onClick={() => send(text)} className="row tap"><span className="flex-1">{text}</span><ChevronRightIcon /></button>
               ))}
             </div>
           </div>
@@ -170,32 +131,26 @@ function BikeChat({ activeBike }) {
               <ChatBubble key={i} message={m} onRetry={() => send(m.retryText)} />
             ))}
             {busy && (
-              <div className="flex items-end gap-2.5">
-                <div className="w-7 h-7 rounded-full bg-surface-muted dark:bg-surface-darkmuted flex items-center justify-center shrink-0">
-                  <BotIcon size={14} className="text-ink/60 dark:text-white/60" />
-                </div>
-                <div className="bg-surface-muted dark:bg-surface-darkmuted rounded-2xl rounded-bl-md px-4 py-3.5 flex items-center gap-1.5">
-                  <TypingDot delay="0ms" /><TypingDot delay="150ms" /><TypingDot delay="300ms" />
-                </div>
-              </div>
+              <p role="status" className="text-muted">Looking it up…</p>
             )}
           </div>
         )}
       </div>
 
-      <div className="shrink-0 px-6 pt-3" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 92px)' }}>
-        {notice && <p className="text-xs text-ink/50 dark:text-white/50 mb-2">{notice}</p>}
+      <div className="safe-bottom shrink-0 px-4 pt-3 border-t border-line bg-ground">
+        {notice && <p className="text-xs text-muted mb-2">{notice}</p>}
         <form onSubmit={(e) => { e.preventDefault(); send() }} className="flex items-center gap-2">
           <input
             ref={inputRef}
             className="input flex-1"
-            placeholder="Ask about your bike…"
+            aria-label="Your question"
+            placeholder="Ask about your bike"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             maxLength={1000}
             disabled={busy}
           />
-          <button type="submit" disabled={busy || !input.trim()} className="tap w-12 h-12 rounded-full bg-amber flex items-center justify-center shrink-0 disabled:opacity-40">
+          <button type="submit" disabled={busy || !input.trim()} aria-label="Send" className="tap w-12 h-12 rounded-lg bg-amber flex items-center justify-center shrink-0 disabled:opacity-40">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#12141C" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
           </button>
         </form>
@@ -213,17 +168,13 @@ function BikeChat({ activeBike }) {
   )
 }
 
-function TypingDot({ delay }) {
-  return <span className="w-1.5 h-1.5 rounded-full bg-ink/30 dark:bg-white/30 animate-bounce" style={{ animationDelay: delay }} />
-}
-
 function ChatBubble({ message, onRetry }) {
   const { role, content, failed, truncated } = message
 
   if (role === 'user') {
     return (
       <div className="self-end max-w-[85%] ml-auto">
-        <div className="bg-ink text-white dark:bg-white dark:text-ink rounded-[20px] rounded-br-md px-4 py-3 whitespace-pre-wrap text-[15px] leading-relaxed shadow-sm">
+        <div className="bg-panel rounded-xl px-4 py-3 whitespace-pre-wrap">
           {content}
         </div>
       </div>
@@ -231,33 +182,16 @@ function ChatBubble({ message, onRetry }) {
   }
 
   return (
-    <div className="flex items-end gap-2.5 max-w-[92%]">
-      <div className="w-7 h-7 rounded-full bg-surface-muted dark:bg-surface-darkmuted flex items-center justify-center shrink-0 mb-0.5">
-        <BotIcon size={14} className="text-ink/60 dark:text-white/60" />
-      </div>
-      <div className="flex-1 min-w-0">
-        <div
-          className={
-            'rounded-[20px] rounded-bl-md px-4 py-3.5 text-[15px] leading-[1.55] shadow-sm ' +
-            (failed
-              ? 'bg-red-500/10 text-red-500 dark:text-red-400'
-              : 'bg-surface-muted dark:bg-surface-darkmuted text-ink dark:text-white')
-          }
-        >
-          {failed ? (
-            <div className="flex items-start gap-2">
-              <WarningIcon size={16} className="mt-0.5 shrink-0" />
-              <span>{content}</span>
-            </div>
-          ) : (
-            <FormattedAnswer text={content} />
-          )}
+    <div className="max-w-[92%]">
+      <div className="min-w-0">
+        <div className={`leading-relaxed ${failed ? 'text-alert' : ''}`}>
+          {failed ? content : <FormattedAnswer text={content} />}
         </div>
         {truncated && (
-          <p className="text-[11px] text-ink/35 dark:text-white/35 mt-1.5 px-1">Answer may be cut off — ask "continue" for more.</p>
+          <p className="text-sm text-muted mt-1.5 px-1">This answer may be cut off. Ask "continue" for more.</p>
         )}
         {failed && (
-          <button onClick={onRetry} className="text-[13px] font-semibold text-amber mt-1.5 px-1">Try again</button>
+          <button onClick={onRetry} className="text-[13px] font-semibold text-link mt-1.5">Try again</button>
         )}
       </div>
     </div>

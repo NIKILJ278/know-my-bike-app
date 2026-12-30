@@ -15,6 +15,20 @@ export function formatDate(iso) {
   return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`
 }
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/** "5 Jan", with the year only when it isn't this one. */
+export function formatDay(iso, now = new Date()) {
+  if (!iso) return ''
+  const d = parseDate(iso)
+  const day = `${d.getDate()} ${MONTHS[d.getMonth()]}`
+  return d.getFullYear() === now.getFullYear() ? day : `${day} ${d.getFullYear()}`
+}
+
+export function monthLabel(iso) {
+  return parseDate(iso).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })
+}
+
 export function daysUntil(iso) {
   if (!iso) return null
   const diff = parseDate(iso).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)

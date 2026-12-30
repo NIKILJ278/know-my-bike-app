@@ -175,3 +175,39 @@ export function BotIcon({ size = 20, className = '' }) {
     </svg>
   )
 }
+
+export function ChevronLeftIcon({ size = 20, className = '' }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" {...base} className={className}><path d="m15 18-6-6 6-6" /></svg>
+}
+
+export function ChevronRightIcon({ size = 18, className = 'text-muted shrink-0' }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" {...base} className={className}><path d="m9 6 6 6-6 6" /></svg>
+}
+
+export function ChevronDownIcon({ size = 20, className = '' }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" {...base} className={className}><path d="m6 9 6 6 6-6" /></svg>
+}
+
+export function PlusIcon({ size = 20, className = '' }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" {...base} strokeWidth={2.4} className={className}><path d="M12 5v14M5 12h14" /></svg>
+}
+
+export function TrashIcon({ size = 18, className = '' }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" {...base} className={className}><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /></svg>
+}
+
+export function CameraIcon({ size = 18, className = '' }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" {...base} className={className}><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" /><circle cx="12" cy="13" r="4" /></svg>
+}
+
+export function BellIcon({ size = 20, className = '' }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" {...base} className={className}><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" /></svg>
+}
+
+export function GaugeIcon({ size = 20, className = '' }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" {...base} className={className}><path d="M5.6 19a9 9 0 1 1 12.8 0" /><path d="m12 13 4-4" /></svg>
+}
+
+export function ExportIcon({ size = 20, className = '' }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" {...base} className={className}><path d="M12 15V3M8 7l4-4 4 4M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" /></svg>
+}

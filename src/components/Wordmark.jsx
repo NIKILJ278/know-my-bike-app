@@ -3,9 +3,9 @@
 // screens instead of the icon mark.
 export default function Wordmark({ size = 32, className = '' }) {
   return (
-    <div className={`font-display font-extrabold leading-none ${className}`} style={{ fontSize: size }}>
+    <div className={`font-display font-semibold leading-none ${className}`} style={{ fontSize: size }}>
       <span>Know My </span>
-      <span className="text-amber-dark dark:text-amber">Bike</span>
+      <span className="text-link">Bike</span>
     </div>
   )
 }

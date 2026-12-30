@@ -1,28 +1,32 @@
 import { useMemo, useState } from 'react'
+import { useOutletContext } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useBikes } from '../context/BikeContext'
 import { useBikePeople } from '../hooks/useBikePeople'
 import RegularCosts from '../components/RegularCosts.jsx'
 import { useTable } from '../hooks/useTable'
-import Fab from '../components/Fab.jsx'
+import Empty from '../components/Empty.jsx'
+import { TabHeader } from '../components/Header.jsx'
+import { SelectionBar, Tick } from '../components/SelectionBar.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import LogFuelModal from '../components/modals/LogFuelModal.jsx'
 import LogExpenseModal, { EXPENSE_CATEGORIES } from '../components/modals/LogExpenseModal.jsx'
 import LogTripModal from '../components/modals/LogTripModal.jsx'
-import { formatINR, formatDate } from '../lib/format'
-import { visualFor } from '../lib/categoryVisual'
+import { formatINR, formatDay, monthLabel } from '../lib/format'
+import { iconFor } from '../lib/categoryVisual'
+import { ExportIcon, SearchIcon } from '../components/icons/Icon.jsx'
 import { exportToCSV } from '../lib/exportCSV'
 
-const TABS = ['Expenses', 'Fuel', 'Trips']
+const TABS = ['Fuel', 'Expenses', 'Trips']
 
 export default function Logbook() {
   const { user } = useAuth()
+  const { openLog } = useOutletContext()
   const { activeBike, isOwner, updateBike, refreshBikes } = useBikes()
   const { nameOf } = useBikePeople(activeBike?.id)
-  const [tab, setTab] = useState('Expenses')
+  const [tab, setTab] = useState('Fuel')
   const [filter, setFilter] = useState('All')
   const [query, setQuery] = useState('')
-  const [showModal, setShowModal] = useState(false)
   const [editingRow, setEditingRow] = useState(null)
   const [selectMode, setSelectMode] = useState(false)
   const [selected, setSelected] = useState(() => new Set())
@@ -89,7 +93,10 @@ export default function Logbook() {
     setDeleteError(`Could not delete ${failed.length} log${failed.length > 1 ? 's' : ''}. Check your connection and try again.`)
   }
 
-  const by = (row) => (nameOf(row.logged_by) ? ` · ${nameOf(row.logged_by)}` : '')
+  const by = (row) => {
+    const name = nameOf(row.logged_by)
+    return name && (name === 'You' ? 'by you' : `by ${name}`)
+  }
 
   const handleRowTap = (row) => {
     // On a shared bike, co-riders change only what they logged themselves.
@@ -106,147 +113,104 @@ export default function Logbook() {
     exportToCSV(`${activeBike.name}-${tab.toLowerCase()}.csv`, rowsForTab.map(({ logged_by, ...row }) => ({ ...row, logged_by: nameOf(logged_by) || '' })))
   }
 
-  return (
-    <div className="px-6 pt-14 pb-4">
-      <div className="flex items-start justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-display font-extrabold">Logbook</h1>
-          <p className="text-ink/50 dark:text-white/50">{activeBike.name}</p>
-        </div>
-        <div className="flex items-center gap-4 pt-1">
-          {rowsForTab.length > 0 && !selectMode && (
-            <button onClick={exportCurrentTab} aria-label="Export CSV" className="text-ink/50 dark:text-white/50">
-              <ExportIcon />
-            </button>
-          )}
-          {tableForTab.rows.length > 0 && (
-            <button
-              onClick={() => (selectMode ? exitSelectMode() : setSelectMode(true))}
-              className="text-sm font-semibold text-amber-dark dark:text-amber"
-            >
-              {selectMode ? 'Cancel' : 'Select'}
-            </button>
-          )}
-        </div>
-      </div>
+  const selecting = selectMode && selected.size > 0
+  const kindForTab = { Expenses: 'expense', Fuel: 'fuel', Trips: 'trip' }[tab]
+  const narrowed = q || (tab === 'Expenses' && filter !== 'All')
 
-      <div className="flex bg-surface-muted dark:bg-surface-darkmuted rounded-full p-1 mb-4">
+  const describe = (r) => ({
+    Expenses: { title: r.note || r.category, detail: r.note ? r.category : null },
+    Fuel: { title: `${r.litres} L${r.full_tank ? ', full tank' : ''}`, detail: `${Number(r.odometer_km).toLocaleString('en-IN')} km${r.mileage ? `, ${r.mileage} km/l` : ''}` },
+    Trips: { title: r.title, detail: `${r.distance_km} km${r.duration_min ? ` in ${r.duration_min} min` : ''}` },
+  })[tab]
+
+  return (
+    <>
+      <TabHeader title="Logbook" subtitle={activeBike.name}>
+        {rowsForTab.length > 0 && !selectMode && (
+          <button onClick={exportCurrentTab} aria-label="Export as a spreadsheet file" className="tap w-11 h-11 flex items-center justify-center"><ExportIcon size={22} /></button>
+        )}
+        {tableForTab.rows.length > 0 && (
+          <button onClick={() => (selectMode ? exitSelectMode() : setSelectMode(true))} className="tap h-11 text-link font-medium">{selectMode ? 'Cancel' : 'Select'}</button>
+        )}
+      </TabHeader>
+
+      <div role="tablist" aria-label="Logs" className="sticky top-0 z-20 bg-ground border-b border-line flex px-4 pt-[env(safe-area-inset-top)]">
         {TABS.map((t) => (
-          <button key={t} onClick={() => switchTab(t)} className={`pill-tab tap ${tab === t ? 'bg-white dark:bg-ink shadow-card' : 'text-ink/50 dark:text-white/50'}`}>
+          <button key={t} role="tab" aria-selected={tab === t} onClick={() => switchTab(t)}
+            className={`flex-1 h-11 -mb-px border-b-[3px] font-medium ${tab === t ? 'border-amber text-fg' : 'border-transparent text-muted'}`}>
             {t}
           </button>
         ))}
       </div>
 
-      {tableForTab.rows.length > 3 && (
-        <div className="relative mb-4">
-          <SearchIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink/30 dark:text-white/30" />
-          <input
-            className="input pl-10"
-            placeholder={`Search ${tab.toLowerCase()}…`}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </div>
-      )}
-
-      {deleteError && <p role="alert" className="text-sm text-red-500 mb-4">{deleteError}</p>}
-
-      {tab === 'Expenses' && (
-        <div className="flex gap-2 overflow-x-auto -mx-1 px-1 mb-4">
-          {['All', ...EXPENSE_CATEGORIES].map((c) => (
-            <button key={c} onClick={() => setFilter(c)}
-              className={`chip ${filter === c ? 'bg-ink text-white border-ink dark:bg-white dark:text-ink dark:border-white' : 'border-black/10 dark:border-white/15'}`}>
-              {c}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {tab === 'Expenses' && !selectMode && !q && filter === 'All' && (
-        <RegularCosts key={activeBike.id} bike={activeBike} isOwner={isOwner} onLogged={expenses.refresh} />
-      )}
-
-      {notice && <p className="text-sm text-ink/60 dark:text-white/60 mb-3">{notice}</p>}
-
-      {tab === 'Expenses' && (
-        <ListOrEmpty
-          rows={filteredExpenses}
-          empty={q ? 'No expenses match your search.' : 'No expenses logged yet.'}
-          extraBottomPad={selectMode && selected.size > 0}
-          render={(r, i, arr) => (
-            <Row key={r.id} last={i === arr.length - 1} icon={visualFor(r.category)}
-              title={r.note || r.category} subtitle={`${formatDate(r.logged_at)} · ${r.category}${by(r)}`} amount={r.amount}
-              selectMode={selectMode} selected={selected.has(r.id)} onTap={() => handleRowTap(r)} />
-          )}
-        />
-      )}
-
-      {tab === 'Fuel' && (
-        <ListOrEmpty
-          rows={filteredFuel}
-          empty={q ? 'No fuel fills match your search.' : 'No fuel fills logged yet.'}
-          extraBottomPad={selectMode && selected.size > 0}
-          render={(r, i, arr) => (
-            <Row key={r.id} last={i === arr.length - 1} icon={visualFor('Fuel')}
-              title={`${r.litres}L · ${r.full_tank ? 'Full Tank' : 'Partial'}`}
-              subtitle={`${formatDate(r.logged_at)} · ${Number(r.odometer_km).toLocaleString('en-IN')} km${r.mileage ? ` · ${r.mileage} km/l` : ''}${by(r)}`}
-              amount={r.amount}
-              selectMode={selectMode} selected={selected.has(r.id)} onTap={() => handleRowTap(r)} />
-          )}
-        />
-      )}
-
-      {tab === 'Trips' && (
-        <ListOrEmpty
-          rows={filteredTrips}
-          empty={q ? 'No trips match your search.' : 'No trips logged yet.'}
-          emptyAction={() => setShowModal(true)}
-          extraBottomPad={selectMode && selected.size > 0}
-          render={(r, i, arr) => (
-            <Row key={r.id} last={i === arr.length - 1} icon={visualFor('Trip')}
-              title={r.title}
-              subtitle={`${formatDate(r.logged_at)} · ${r.distance_km} km${r.duration_min ? ` · ${r.duration_min} min` : ''}${by(r)}`}
-              amount={null}
-              selectMode={selectMode} selected={selected.has(r.id)} onTap={() => handleRowTap(r)} />
-          )}
-        />
-      )}
-
-      {!selectMode && <Fab onClick={() => setShowModal(true)} />}
-
-      {selectMode && selected.size > 0 && (
-        <div
-          className="fixed left-0 right-0 z-30 flex justify-center px-6"
-          style={{ bottom: 'calc(6rem + env(safe-area-inset-bottom))' }}
-        >
-          <div className="w-full max-w-lg bg-ink dark:bg-white text-white dark:text-ink rounded-2xl px-5 py-4 flex items-center justify-between shadow-fab">
-            <span className="font-semibold">{selected.size} selected</span>
-            <button onClick={() => setConfirmOpen(true)} className="tap flex items-center gap-1.5 bg-red-500 text-white font-semibold text-sm px-4 py-2 rounded-full">
-              <TrashIcon /> Delete
-            </button>
+      <div className={`px-4 pt-4 flex flex-col gap-4 ${selecting ? 'pb-20' : ''}`}>
+        {tableForTab.rows.length > 5 && (
+          <div className="relative">
+            <SearchIcon size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
+            <input className="input pl-11" type="search" aria-label={`Search ${tab.toLowerCase()}`} placeholder={`Search ${tab.toLowerCase()}`} value={query} onChange={(e) => setQuery(e.target.value)} />
           </div>
-        </div>
-      )}
+        )}
+
+        {deleteError && <p role="alert" className="text-sm text-alert">{deleteError}</p>}
+
+        {tab === 'Expenses' && expenses.rows.length > 0 && (
+          <div className="flex gap-2 overflow-x-auto -mx-4 px-4">
+            {['All', ...EXPENSE_CATEGORIES].map((c) => (
+              <button key={c} aria-pressed={filter === c} onClick={() => setFilter(c)} className={`chip shrink-0 ${filter === c ? 'chip-on' : 'border-line'}`}>{c}</button>
+            ))}
+          </div>
+        )}
+
+        {tab === 'Expenses' && !selectMode && !narrowed && (
+          <RegularCosts key={activeBike.id} bike={activeBike} isOwner={isOwner} onLogged={expenses.refresh} />
+        )}
+
+        {notice && <p role="status" className="text-sm text-muted">{notice}</p>}
+
+        {rowsForTab.length === 0 && (narrowed
+          ? <Empty title="No match">{`None of your ${tab.toLowerCase()} match that.`}</Empty>
+          : (
+            <Empty title={`No ${tab.toLowerCase()} yet`} action={<button onClick={() => openLog(kindForTab)} className="btn-primary px-6 w-auto">{{ Expenses: 'Log an expense', Fuel: 'Log a fill', Trips: 'Log a trip' }[tab]}</button>}>
+              {{ Expenses: 'Service, repairs, insurance and anything else you pay for.', Fuel: 'Log every fill, and your real mileage appears after two full tanks.', Trips: 'Note where you went and how far.' }[tab]}
+            </Empty>
+          ))}
+
+        {byMonth(rowsForTab).map(({ month, rows }) => (
+          <section key={month}>
+            <div className="flex items-baseline justify-between mb-2">
+              <h2 className="section-title">{month}</h2>
+              {tab !== 'Trips' && <p className="text-muted tabular-nums">{formatINR(rows.reduce((s, r) => s + Number(r.amount || 0), 0))}</p>}
+            </div>
+            <div className="list">
+              {rows.map((r) => {
+                const { title, detail } = describe(r)
+                const Icon = tab === 'Expenses' ? iconFor(r.category) : null
+                return (
+                  <button key={r.id} type="button" onClick={() => handleRowTap(r)} aria-pressed={selectMode ? selected.has(r.id) : undefined} className="row tap">
+                    {selectMode ? <Tick on={selected.has(r.id)} /> : Icon && <Icon size={20} className="text-muted shrink-0" />}
+                    <span className="flex-1 min-w-0">
+                      <span className="block font-medium truncate">{title}</span>
+                      <span className="block text-sm text-muted truncate">{[formatDay(r.logged_at), detail, by(r)].filter(Boolean).join(', ')}</span>
+                    </span>
+                    {tab !== 'Trips' && <span className="font-display font-semibold text-xl tabular-nums whitespace-nowrap">{formatINR(r.amount)}</span>}
+                  </button>
+                )
+              })}
+            </div>
+          </section>
+        ))}
+      </div>
+
+      {selectMode && <SelectionBar count={selected.size} onDelete={() => setConfirmOpen(true)} />}
 
       {confirmOpen && (
         <ConfirmDialog
           title={`Delete ${selected.size} log${selected.size > 1 ? 's' : ''}?`}
-          message="This can't be undone. These entries will be permanently removed from your logbook."
+          message="This can't be undone."
           onCancel={() => setConfirmOpen(false)}
           onConfirm={runDelete}
           busy={deleting}
         />
-      )}
-
-      {showModal && tab === 'Expenses' && (
-        <LogExpenseModal bikeName={activeBike.name} onClose={() => setShowModal(false)} onSave={(row) => expenses.add(row)} />
-      )}
-      {showModal && tab === 'Fuel' && (
-        <LogFuelModal bikeName={activeBike.name} fills={fuel.rows} tankCapacity={activeBike.tank_capacity_l} onSaveTankCapacity={(v) => updateBike(activeBike.id, { tank_capacity_l: v })} onClose={() => setShowModal(false)} onSave={(row) => saved(fuel.add(row))} />
-      )}
-      {showModal && tab === 'Trips' && (
-        <LogTripModal bikeName={activeBike.name} startOdometer={activeBike.odometer_km} onClose={() => setShowModal(false)} onSave={(row) => saved(trips.add(row))} />
       )}
 
       {editingRow && tab === 'Expenses' && (
@@ -258,74 +222,16 @@ export default function Logbook() {
       {editingRow && tab === 'Trips' && (
         <LogTripModal bikeName={activeBike.name} startOdometer={activeBike.odometer_km} initial={editingRow} onClose={() => setEditingRow(null)} onSave={(patch) => saved(trips.update(editingRow.id, patch))} />
       )}
-    </div>
+    </>
   )
 }
 
-function ListOrEmpty({ rows, empty, render, emptyAction, extraBottomPad }) {
-  if (rows.length === 0) {
-    return (
-      <div className="flex flex-col items-center text-center py-16">
-        <div className="w-20 h-20 rounded-full bg-surface-muted dark:bg-surface-darkmuted flex items-center justify-center mb-4"><SearchIcon size={28} className="text-ink/50 dark:text-white/50" /></div>
-        <p className="font-bold text-lg mb-1">Nothing here</p>
-        <p className="text-ink/50 dark:text-white/50 mb-6">{empty}</p>
-        {emptyAction && <button onClick={emptyAction} className="btn-dark w-auto px-6">Add Log</button>}
-      </div>
-    )
+function byMonth(rows) {
+  const months = []
+  for (const r of rows) {
+    const month = monthLabel(r.logged_at)
+    if (months.at(-1)?.month !== month) months.push({ month, rows: [] })
+    months.at(-1).rows.push(r)
   }
-  return <div className={`flex flex-col ${extraBottomPad ? 'pb-44' : 'pb-24'}`}>{rows.map(render)}</div>
-}
-
-function Row({ icon, title, subtitle, amount, last, selectMode, selected, onTap }) {
-  return (
-    <button
-      type="button"
-      onClick={onTap}
-      className={`w-full flex items-center gap-3 py-3.5 text-left tap ${last ? '' : 'border-b border-black/5 dark:border-white/10'}`}
-    >
-      {selectMode && (
-        <span className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${selected ? 'bg-amber border-amber' : 'border-black/20 dark:border-white/25'}`}>
-          {selected && <CheckIcon />}
-        </span>
-      )}
-      <div className={`w-11 h-11 rounded-xl ${icon.bg} flex items-center justify-center shrink-0`}><icon.icon size={19} className={icon.tint} /></div>
-      <div className="flex-1 min-w-0">
-        <p className="font-semibold truncate">{title}</p>
-        <p className="text-sm text-ink/50 dark:text-white/50">{subtitle}</p>
-      </div>
-      {amount != null && <p className="font-bold whitespace-nowrap">{formatINR(amount)}</p>}
-    </button>
-  )
-}
-
-function TrashIcon() {
-  return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6h16z" />
-    </svg>
-  )
-}
-
-function CheckIcon() {
-  return (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#12141C" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M20 6 9 17l-5-5" />
-    </svg>
-  )
-}
-
-function SearchIcon({ className, size = 16 }) {
-  return (
-    <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" />
-    </svg>
-  )
-}
-
-function ExportIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 15V3M8 7l4-4 4 4" /><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" />
-    </svg>
-  )
+  return months
 }
