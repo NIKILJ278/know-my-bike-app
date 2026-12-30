@@ -22,23 +22,36 @@ adb="$ANDROID_HOME/platform-tools/adb"
 timeout 420 "$adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
 
 shot() { sleep "$2"; "$adb" exec-out screencap -p >"screens/$1.png"; }
-# Taps the middle of the first thing on screen whose description contains $1.
-tap() {
-  "$adb" shell uiautomator dump /sdcard/ui.xml >/dev/null
-  "$adb" exec-out cat /sdcard/ui.xml >screens/ui.xml
-  read -r x y < <(python3 - "$1" <<'P'
+# Finds the first thing on screen whose description contains $1 and prints its
+# middle and its edges. The web page can be missing from the first few looks.
+find_it() {
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    "$adb" shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+    "$adb" exec-out cat /sdcard/ui.xml >screens/ui.xml || true
+    if python3 - "$1" <<'P'
 import re, sys
 for node in re.findall(r'<node [^>]*>', open('screens/ui.xml').read()):
     if sys.argv[1] in node:
         a, b, c, d = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node).groups())
-        print((a + c) // 2, (b + d) // 2)
-        break
-else:
-    sys.exit(f'"{sys.argv[1]}" is not on the screen')
+        print((a + c) // 2, (b + d) // 2, a, b, c, d)
+        sys.exit()
+sys.exit(1)
 P
-  )
-  "$adb" shell input tap "$x" "$y"
+    then return; fi
+    sleep 3
+  done
+  echo "\"$1\" is not on the screen. What is there:" >&2
+  grep -oE '(text|content-desc|hint)="[^"]+"' screens/ui.xml >&2 || true
+  "$adb" exec-out screencap -p >screens/failed.png
+  return 1
 }
+tap() {
+  local at
+  at=$(find_it "$1")
+  echo "$1: $at"
+  "$adb" shell input tap $(cut -d' ' -f1,2 <<<"$at")
+}
+trap '"$adb" logcat -d >screens/logcat.txt || true' EXIT
 
 "$adb" install -g "$apk"
 "$adb" logcat -c
@@ -50,6 +63,8 @@ shot 2-signup 4
 tap 'Confirm password' # the lowest field, which the keyboard would cover
 shot 3-keyboard 6
 "$adb" shell dumpsys input_method | grep -m1 mInputShown
+echo "With the keyboard open: $(find_it 'Confirm password')"
+"$adb" shell dumpsys window InputMethod | grep -iE 'frame|touchable region|givenContent' || true
 "$adb" shell input keyevent KEYCODE_BACK; sleep 2
 tap 'privacy policy'
 shot 4-privacy 4
