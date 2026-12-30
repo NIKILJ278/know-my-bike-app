@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useBikes } from '../context/BikeContext'
 import { useAuth } from '../context/AuthContext'
 import BikeLogo from '../components/BikeLogo.jsx'
+import BikeInvites from '../components/BikeInvites.jsx'
 
 export default function Onboarding() {
   const { addBike, bikes, loading: bikesLoading } = useBikes()
@@ -41,6 +42,8 @@ export default function Onboarding() {
         <BikeLogo size={34} className="text-amber mb-4" />
         <h1 className="text-3xl font-display font-extrabold">Add your first ride</h1>
         <p className="text-ink/50 dark:text-white/50 mt-1 mb-8">Set up your garage to start logging fuel, service and trips.</p>
+
+        <BikeInvites />
 
         <form onSubmit={submit} className="flex flex-col gap-4">
           <input className="input" placeholder="Nickname — e.g. My Yamaha R15" value={name} onChange={(e) => setName(e.target.value)} required />

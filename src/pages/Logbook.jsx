@@ -1,5 +1,8 @@
 import { useMemo, useState } from 'react'
+import { useAuth } from '../context/AuthContext'
 import { useBikes } from '../context/BikeContext'
+import { useBikePeople } from '../hooks/useBikePeople'
+import RegularCosts from '../components/RegularCosts.jsx'
 import { useTable } from '../hooks/useTable'
 import Fab from '../components/Fab.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
@@ -13,7 +16,9 @@ import { exportToCSV } from '../lib/exportCSV'
 const TABS = ['Expenses', 'Fuel', 'Trips']
 
 export default function Logbook() {
-  const { activeBike, updateBike, refreshBikes } = useBikes()
+  const { user } = useAuth()
+  const { activeBike, isOwner, updateBike, refreshBikes } = useBikes()
+  const { nameOf } = useBikePeople(activeBike?.id)
   const [tab, setTab] = useState('Expenses')
   const [filter, setFilter] = useState('All')
   const [query, setQuery] = useState('')
@@ -24,6 +29,7 @@ export default function Logbook() {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState('')
+  const [notice, setNotice] = useState('')
 
   const expenses = useTable('expenses', activeBike?.id, { column: 'logged_at', ascending: false })
   const fuel = useTable('fuel_logs', activeBike?.id, { column: 'logged_at', ascending: false })
@@ -53,7 +59,7 @@ export default function Logbook() {
 
   if (!activeBike) return null
 
-  const switchTab = (t) => { setTab(t); exitSelectMode(); setQuery('') }
+  const switchTab = (t) => { setTab(t); exitSelectMode(); setQuery(''); setNotice('') }
   const exitSelectMode = () => { setDeleteError(''); setSelectMode(false); setSelected(new Set()) }
   const toggleSelected = (id) => {
     setSelected((prev) => {
@@ -83,13 +89,21 @@ export default function Logbook() {
     setDeleteError(`Could not delete ${failed.length} log${failed.length > 1 ? 's' : ''}. Check your connection and try again.`)
   }
 
+  const by = (row) => (nameOf(row.logged_by) ? ` · ${nameOf(row.logged_by)}` : '')
+
   const handleRowTap = (row) => {
+    // On a shared bike, co-riders change only what they logged themselves.
+    if (!isOwner && row.logged_by !== user?.id) {
+      setNotice(`Only ${nameOf(row.logged_by) || 'the person who logged it'} or the bike's owner can change that entry.`)
+      return
+    }
+    setNotice('')
     if (selectMode) return toggleSelected(row.id)
     setEditingRow(row)
   }
 
   const exportCurrentTab = () => {
-    exportToCSV(`${activeBike.name}-${tab.toLowerCase()}.csv`, rowsForTab)
+    exportToCSV(`${activeBike.name}-${tab.toLowerCase()}.csv`, rowsForTab.map(({ logged_by, ...row }) => ({ ...row, logged_by: nameOf(logged_by) || '' })))
   }
 
   return (
@@ -149,6 +163,12 @@ export default function Logbook() {
         </div>
       )}
 
+      {tab === 'Expenses' && !selectMode && !q && filter === 'All' && (
+        <RegularCosts key={activeBike.id} bike={activeBike} isOwner={isOwner} onLogged={expenses.refresh} />
+      )}
+
+      {notice && <p className="text-sm text-ink/60 dark:text-white/60 mb-3">{notice}</p>}
+
       {tab === 'Expenses' && (
         <ListOrEmpty
           rows={filteredExpenses}
@@ -156,7 +176,7 @@ export default function Logbook() {
           extraBottomPad={selectMode && selected.size > 0}
           render={(r, i, arr) => (
             <Row key={r.id} last={i === arr.length - 1} icon={visualFor(r.category)}
-              title={r.note || r.category} subtitle={`${formatDate(r.logged_at)} · ${r.category}`} amount={r.amount}
+              title={r.note || r.category} subtitle={`${formatDate(r.logged_at)} · ${r.category}${by(r)}`} amount={r.amount}
               selectMode={selectMode} selected={selected.has(r.id)} onTap={() => handleRowTap(r)} />
           )}
         />
@@ -170,7 +190,7 @@ export default function Logbook() {
           render={(r, i, arr) => (
             <Row key={r.id} last={i === arr.length - 1} icon={visualFor('Fuel')}
               title={`${r.litres}L · ${r.full_tank ? 'Full Tank' : 'Partial'}`}
-              subtitle={`${formatDate(r.logged_at)} · ${Number(r.odometer_km).toLocaleString('en-IN')} km${r.mileage ? ` · ${r.mileage} km/l` : ''}`}
+              subtitle={`${formatDate(r.logged_at)} · ${Number(r.odometer_km).toLocaleString('en-IN')} km${r.mileage ? ` · ${r.mileage} km/l` : ''}${by(r)}`}
               amount={r.amount}
               selectMode={selectMode} selected={selected.has(r.id)} onTap={() => handleRowTap(r)} />
           )}
@@ -186,7 +206,7 @@ export default function Logbook() {
           render={(r, i, arr) => (
             <Row key={r.id} last={i === arr.length - 1} icon={visualFor('Trip')}
               title={r.title}
-              subtitle={`${formatDate(r.logged_at)} · ${r.distance_km} km${r.duration_min ? ` · ${r.duration_min} min` : ''}`}
+              subtitle={`${formatDate(r.logged_at)} · ${r.distance_km} km${r.duration_min ? ` · ${r.duration_min} min` : ''}${by(r)}`}
               amount={null}
               selectMode={selectMode} selected={selected.has(r.id)} onTap={() => handleRowTap(r)} />
           )}

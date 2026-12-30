@@ -1,14 +1,16 @@
 import { Outlet } from 'react-router-dom'
 import { useEffect, useRef } from 'react'
 import BottomNav from './BottomNav.jsx'
+import { useAuth } from '../context/AuthContext'
 import { useBikes } from '../context/BikeContext'
 import { useUserReport } from '../hooks/useUserReport'
 import { useOnlineStatus } from '../hooks/useOnlineStatus'
 import { scheduleExpiryNotifications } from '../lib/notifications'
 
 function NotificationsBridge() {
+  const { user } = useAuth()
   const { bikes } = useBikes()
-  const bikeIds = bikes.map((b) => b.id)
+  const bikeIds = bikes.filter((b) => b.owner_id === user?.id).map((b) => b.id)
   const { documents, reminders, ready } = useUserReport(bikeIds)
   const scheduledKey = useRef('')
 

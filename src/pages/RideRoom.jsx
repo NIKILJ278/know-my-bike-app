@@ -6,6 +6,7 @@ import { useLiveRide } from '../context/LiveRideContext'
 import { useRidePositions } from '../hooks/useRidePositions'
 import { useRideCall } from '../hooks/useRideCall'
 import RideMap from '../components/RideMap.jsx'
+import RideExpenses from '../components/RideExpenses.jsx'
 import AddStopModal from '../components/modals/AddStopModal.jsx'
 import InviteMemberModal from '../components/modals/InviteMemberModal.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
@@ -301,6 +302,8 @@ function Room({ id }) {
           </div>
         )}
       </section>
+
+      {(hasJoined || isHost) && <RideExpenses rideId={ride.id} userId={user.id} riders={joinedMembers} />}
 
       {call.micError && (
         <div className="card p-4 mb-4 border border-red-500/30">

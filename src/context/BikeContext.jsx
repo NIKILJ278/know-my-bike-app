@@ -59,12 +59,13 @@ export function BikeProvider({ children }) {
 
   useEffect(() => { refreshBikes() }, [refreshBikes])
 
-  // Realtime: keep garage in sync across devices/tabs
+  // Realtime: keep garage in sync across devices/tabs. Not filtered by owner,
+  // so shared bikes update too; row level security limits what arrives.
   useEffect(() => {
     if (!user) return
     const channel = freshChannel('bikes-realtime')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'bikes', filter: `owner_id=eq.${user.id}` },
-        () => refreshBikes())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'bikes' }, () => refreshBikes())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'bike_riders' }, () => refreshBikes())
       .subscribe()
     return () => { supabase.removeChannel(channel) }
   }, [user, refreshBikes])
@@ -74,6 +75,8 @@ export function BikeProvider({ children }) {
   }, [activeBikeId])
 
   const activeBike = bikes.find((b) => b.id === activeBikeId) || bikes[0] || null
+
+  const isOwner = !!activeBike && activeBike.owner_id === user?.id
 
   const addBike = async (bike) => {
     const { data, error } = await supabase
@@ -133,7 +136,7 @@ export function BikeProvider({ children }) {
     return { error }
   }
 
-  const value = { bikes, activeBike, activeBikeId, setActiveBikeId, addBike, updateBike, addOdometerReading, addGpsRide, deleteBike, loading, loadError, refreshBikes }
+  const value = { bikes, activeBike, isOwner, activeBikeId, setActiveBikeId, addBike, updateBike, addOdometerReading, addGpsRide, deleteBike, loading, loadError, refreshBikes }
   return <BikeContext.Provider value={value}>{children}</BikeContext.Provider>
 }
 

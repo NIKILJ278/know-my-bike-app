@@ -11,7 +11,10 @@ import BikeLogo from '../components/BikeLogo.jsx'
 
 export default function Profile() {
   const { profile, user, signOut, updateProfile } = useAuth()
-  const { bikes, deleteBike, updateBike } = useBikes()
+  const { bikes: allBikes, deleteBike, updateBike } = useBikes()
+  // The report covers the rider's own bikes; shared ones are only listed.
+  const bikes = useMemo(() => allBikes.filter((b) => b.owner_id === user?.id), [allBikes, user?.id])
+  const sharedBikes = allBikes.filter((b) => b.owner_id !== user?.id)
   const bikeIds = useMemo(() => bikes.map((b) => b.id), [bikes])
   const { fuel, expenses, trips, documents, reminders, loading, failed, refresh } = useUserReport(bikeIds)
 
@@ -144,7 +147,7 @@ export default function Profile() {
     return { ...b, spend }
   }), [bikes, fuel, expenses])
 
-  if (!bikes.length) return null
+  if (!allBikes.length) return null
 
   return (
     <div className="px-6 pt-14 pb-4">
@@ -239,7 +242,7 @@ export default function Profile() {
             <button onClick={startEditPhone} className="tap text-sm font-semibold text-amber-dark dark:text-amber shrink-0">Edit</button>
           )}
         </div>
-        <p className="text-xs text-ink/40 dark:text-white/40 mt-3">Share either of these so a rider can add you to a Ride.</p>
+        <p className="text-xs text-ink/40 dark:text-white/40 mt-3">Share either of these so a rider can add you to a Ride or share their bike with you.</p>
       </div>
 
       {/* Quick stat tiles */}
@@ -370,6 +373,15 @@ export default function Profile() {
                 <TankCapacityRow bike={b} onSave={(v) => updateBike(b.id, { tank_capacity_l: v })} />
                 </>
               )}
+            </div>
+          ))}
+          {sharedBikes.map((b) => (
+            <div key={b.id} className="card p-4 flex items-center gap-3">
+              <div className="w-11 h-11 rounded-xl bg-pastel-blue flex items-center justify-center shrink-0"><BikeLogo size={20} className="text-blue-700" /></div>
+              <div className="flex-1 min-w-0">
+                <p className="font-semibold truncate">{b.name}</p>
+                <p className="text-sm text-ink/50 dark:text-white/50 truncate">Shared with you · {Number(b.odometer_km || 0).toLocaleString('en-IN')} km</p>
+              </div>
             </div>
           ))}
         </div>
