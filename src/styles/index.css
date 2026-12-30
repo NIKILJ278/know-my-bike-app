@@ -17,6 +17,8 @@ h1, h2, h3 {
 
 ::-webkit-scrollbar { width: 0; height: 0; }
 
+/* In this layer so that classes on an element, such as w-auto, win over these. */
+@layer components {
 .tap {
   @apply active:scale-[0.97] transition-transform duration-100;
 }
@@ -44,6 +46,7 @@ h1, h2, h3 {
 
 .card {
   @apply bg-surface-muted dark:bg-surface-darkmuted rounded-2xl;
+}
 }
 
 @media (prefers-reduced-motion: reduce) {
