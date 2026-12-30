@@ -3,7 +3,7 @@ name: Build iPhone app
 on:
   workflow_dispatch:   # lets you trigger it manually from the Actions tab
   push:
-    branches: [main]   # also builds automatically on every push to main
+    branches: [claude/release-build]
 
 permissions:
   contents: read
