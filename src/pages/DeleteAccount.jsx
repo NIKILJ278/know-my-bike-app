@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useLiveRide } from '../context/LiveRideContext'
@@ -7,6 +7,7 @@ import ConfirmDialog from '../components/ConfirmDialog.jsx'
 
 export default function DeleteAccount() {
   const navigate = useNavigate()
+  useEffect(() => { window.scrollTo(0, 0) }, []) // opened from the bottom of a long page
   const { user } = useAuth()
   const live = useLiveRide()
   const [confirming, setConfirming] = useState(false)
