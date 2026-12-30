@@ -42,7 +42,7 @@ Coming later on Android: crash detection, and SOS texts that send themselves. SO
 - **A GPS speedometer** with a big, clear dial, top speed and trip distance.
 - **An odometer that keeps up**, using your fuel fills, your own readings and your GPS rides.
 - **As many bikes as you own**, each with its own logbook.
-- **A bright look for the sun**, with a dark mode for night rides.
+- **Light and dark mode**, following your phone or your own choice.
 
 ## Private by default
 

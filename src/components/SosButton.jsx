@@ -17,11 +17,10 @@ export function useSosTap() {
   return tap
 }
 
-/** Sits at the top of the Garage and every ride screen. */
-export default function SosButton() {
+export function SosHeaderButton() {
   const tap = useSosTap()
   return (
-    <button onClick={tap} aria-label="SOS: text my emergency contacts" className="tap h-10 px-4 rounded-lg bg-red-600 text-white font-semibold shrink-0">
+    <button onClick={tap} aria-label="SOS: text my emergency contacts" className="tap shrink-0 h-11 px-5 rounded-full bg-red-600 text-white font-display font-extrabold text-sm">
       SOS
     </button>
   )

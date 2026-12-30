@@ -40,21 +40,21 @@ export default function Signup() {
 
   if (done) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center text-center px-8 bg-ground text-fg">
-        <MailIcon size={36} className="text-warn mb-4" />
-        <h1 className="text-2xl font-display font-semibold mb-2">Confirm your email</h1>
-        <p className="text-muted mb-8">We sent a confirmation link to {email}. Verify it, then log in.</p>
+      <div className="min-h-screen flex flex-col items-center justify-center text-center px-8 bg-bg-light dark:bg-bg-dark text-ink dark:text-white">
+        <MailIcon size={36} className="text-amber mb-4" />
+        <h1 className="text-2xl font-display font-extrabold mb-2">Confirm your email</h1>
+        <p className="text-ink/50 dark:text-white/50 mb-8">We sent a confirmation link to {email}. Verify it, then log in.</p>
         <Link to="/login" className="btn-primary inline-block max-w-xs">Back to login</Link>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-ground text-fg px-6 pt-16 pb-10">
+    <div className="min-h-screen flex flex-col bg-bg-light dark:bg-bg-dark text-ink dark:text-white px-6 pt-16 pb-10">
       <div className="max-w-sm w-full mx-auto flex-1 flex flex-col">
-        <Logo className="mb-5" />
-        <h1 className="text-3xl font-display font-semibold">Create your account</h1>
-        <p className="text-muted mt-1 mb-8">Track fuel, service and every rupee spent on your ride.</p>
+        <Logo size={80} className="mb-4" />
+        <h1 className="text-3xl font-display font-extrabold">Create your account</h1>
+        <p className="text-ink/50 dark:text-white/50 mt-1 mb-8">Track fuel, service and every rupee spent on your ride.</p>
 
         <form onSubmit={submit} className="flex flex-col gap-4">
           <input className="input" type="text" placeholder="Username" value={username} onChange={(e) => setUsername(e.target.value)} required />
@@ -62,13 +62,13 @@ export default function Signup() {
           <input className="input" type="password" placeholder={`Password (min ${MIN_PASSWORD} characters)`} value={password} onChange={(e) => setPassword(e.target.value)} required />
           <input className="input" type="password" placeholder="Confirm password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
 
-          {error && <p className="text-sm text-alert">{error}</p>}
+          {error && <p className="text-sm text-red-500">{error}</p>}
 
           <button className="btn-primary mt-2" disabled={busy}>{busy ? 'Creating account…' : 'Create account'}</button>
         </form>
 
-        <p className="text-center text-sm text-muted mt-8">
-          Already have an account? <Link to="/login" className="font-semibold text-fg">Log in</Link>
+        <p className="text-center text-sm text-ink/50 dark:text-white/50 mt-8">
+          Already have an account? <Link to="/login" className="font-semibold text-ink dark:text-white">Log in</Link>
         </p>
       </div>
     </div>

@@ -27,11 +27,11 @@ export default function InviteMemberModal({ onClose, onInvite }) {
           onChange={(e) => setQuery(e.target.value)}
           autoFocus
         />
-        <p className="text-xs text-muted -mt-2">
+        <p className="text-xs text-ink/40 dark:text-white/40 -mt-2">
           They need the app and must have added their phone number, or shared their invite code from their Profile screen.
         </p>
-        {error && <p className="text-sm text-alert">{error}</p>}
-        {success && <p className="text-sm text-ok">{success}</p>}
+        {error && <p className="text-sm text-red-500">{error}</p>}
+        {success && <p className="text-sm text-green-600 dark:text-green-400">{success}</p>}
         <button className="btn-primary" disabled={busy || !query.trim()}>{busy ? 'Inviting…' : 'Send Invite'}</button>
       </form>
     </Sheet>

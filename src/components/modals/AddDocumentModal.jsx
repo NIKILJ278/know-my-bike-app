@@ -59,44 +59,44 @@ export default function AddDocumentModal({ bikeName, onClose, onSave }) {
         <div className="flex gap-2 overflow-x-auto -mx-1 px-1 pb-1">
           {DOC_TYPES.map((t) => (
             <button type="button" key={t} onClick={() => setType(t)}
-              className={`chip ${type === t ? 'chip-on' : 'border-line'}`}>
+              className={`chip ${type === t ? 'bg-ink text-white border-ink dark:bg-white dark:text-ink dark:border-white' : 'border-black/10 dark:border-white/15'}`}>
               {t}
             </button>
           ))}
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-muted mb-2">Upload document photo</label>
+          <label className="block text-sm font-medium text-ink/70 dark:text-white/70 mb-2">Upload document photo</label>
           {preview ? (
-            <button type="button" onClick={choosePhoto} className="relative w-full rounded-2xl overflow-hidden border border-line">
+            <button type="button" onClick={choosePhoto} className="relative w-full rounded-2xl overflow-hidden border border-black/10 dark:border-white/15">
               <img src={preview} alt="Document preview" className="w-full h-44 object-cover" />
               <span className="absolute bottom-2 right-2 bg-black/70 text-white text-xs font-semibold px-2.5 py-1 rounded-full">Retake / choose another</span>
             </button>
           ) : (
             <button type="button" onClick={choosePhoto}
-              className="tap w-full rounded-2xl border-2 border-dashed border-line py-8 flex flex-col items-center gap-2 text-muted">
+              className="tap w-full rounded-2xl border-2 border-dashed border-black/15 dark:border-white/20 py-8 flex flex-col items-center gap-2 text-ink/60 dark:text-white/60">
               <CameraIcon />
               <span className="text-sm font-semibold">Take a photo or choose from gallery</span>
-              <span className="text-xs text-muted">A photo of your RC, insurance, PUC or licence</span>
+              <span className="text-xs text-ink/40 dark:text-white/40">RC, insurance, PUC — snap it and we'll store it in your Vault</span>
             </button>
           )}
           {busy && file && (
-            <div className="h-1.5 rounded-full bg-line mt-3 overflow-hidden">
-              <div className="h-full bg-accent transition-all" style={{ width: `${uploadPct}%` }} />
+            <div className="h-1.5 rounded-full bg-black/10 dark:bg-white/10 mt-3 overflow-hidden">
+              <div className="h-full bg-amber transition-all" style={{ width: `${uploadPct}%` }} />
             </div>
           )}
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-muted mb-2">Document / policy number</label>
+          <label className="block text-sm font-medium text-ink/70 dark:text-white/70 mb-2">Document / policy number</label>
           <input className="input" placeholder="As printed on the document" value={number} onChange={(e) => setNumber(e.target.value)} />
         </div>
         <div>
-          <label className="block text-sm font-medium text-muted mb-2">Expiry date</label>
+          <label className="block text-sm font-medium text-ink/70 dark:text-white/70 mb-2">Expiry date</label>
           <input className="input" type="date" value={expiry} onChange={(e) => setExpiry(e.target.value)} />
-          <p className="text-xs text-muted mt-1.5">We'll remind you a few days before this expires.</p>
+          <p className="text-xs text-ink/40 dark:text-white/40 mt-1.5">We'll remind you a few days before this expires.</p>
         </div>
-        {error && <p className="text-sm text-alert">{error}</p>}
+        {error && <p className="text-sm text-red-500">{error}</p>}
         <button className="btn-primary" disabled={busy}>{busy ? 'Saving…' : 'Save Document'}</button>
       </form>
     </Sheet>

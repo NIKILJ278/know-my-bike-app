@@ -11,13 +11,13 @@ export default function MileageSheet({ bikeName, mileage, onClose }) {
     <Sheet title="How your mileage is worked out" subtitle={`For ${bikeName}`} onClose={onClose}>
       {confirmed ? (
         <div className="mb-6">
-          <p className="text-4xl font-display font-semibold">{confirmed.kmpl} km/l</p>
+          <p className="text-4xl font-display font-extrabold">{confirmed.kmpl} km/l</p>
           <p className="mt-2">{km(confirmed.km)} ÷ {confirmed.litres} L</p>
-          {usable > 3 && <p className="text-sm text-muted mt-1">Your last 3 tanks: {recent.kmpl} km/l</p>}
+          {usable > 3 && <p className="text-sm text-ink/50 dark:text-white/50 mt-1">Your last 3 tanks: {recent.kmpl} km/l</p>}
         </div>
       ) : estimate ? (
         <div className="mb-6">
-          <p className="text-4xl font-display font-semibold">≈ {estimate.kmpl} km/l</p>
+          <p className="text-4xl font-display font-extrabold">≈ {estimate.kmpl} km/l</p>
           <p className="mt-2">This is an estimate. Fill the tank to the brim twice to get your real mileage.</p>
         </div>
       ) : (
@@ -30,26 +30,26 @@ export default function MileageSheet({ bikeName, mileage, onClose }) {
         </p>
       )}
 
-      <p className="text-sm text-muted mb-6">
+      <p className="text-sm text-ink/60 dark:text-white/60 mb-6">
         A full tank is the only time we know exactly how much fuel is in the bike. So we take the distance between full tanks and divide it by every litre you added on the way, even a 1 litre top-up.
       </p>
 
       {tanks.length > 0 && (
         <>
-          <h2 className="font-display font-semibold text-lg mb-1">Tank by tank</h2>
+          <h2 className="font-display font-bold text-lg mb-1">Tank by tank</h2>
           <ul>
             {[...tanks].reverse().map((t) => (
-              <li key={t.toKm} className="flex items-center justify-between gap-3 py-3 border-b border-line last:border-0">
+              <li key={t.toKm} className="flex items-center justify-between gap-3 py-3 border-b border-black/5 dark:border-white/10 last:border-0">
                 <div>
                   <p className="font-semibold">{km(t.km)} ÷ {t.litres} L</p>
-                  <p className="text-sm text-muted">{km(t.fromKm)} to {km(t.toKm)} · {fillCount(t.fills)}</p>
+                  <p className="text-sm text-ink/50 dark:text-white/50">{km(t.fromKm)} to {km(t.toKm)} · {fillCount(t.fills)}</p>
                 </div>
-                <p className="font-semibold whitespace-nowrap">{t.missed ? 'Left out' : `${t.kmpl} km/l`}</p>
+                <p className="font-bold whitespace-nowrap">{t.missed ? 'Left out' : `${t.kmpl} km/l`}</p>
               </li>
             ))}
           </ul>
           {tanks.some((t) => t.missed) && (
-            <p className="text-sm text-muted mt-3">Tanks with a fill you missed logging are left out, because their litres aren't complete.</p>
+            <p className="text-sm text-ink/50 dark:text-white/50 mt-3">Tanks with a fill you missed logging are left out, because their litres aren't complete.</p>
           )}
         </>
       )}

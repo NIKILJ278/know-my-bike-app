@@ -32,7 +32,7 @@ export default function LogExpenseModal({ bikeName, onClose, onSave, initial }) 
           {EXPENSE_CATEGORIES.map((c) => (
             <button
               type="button" key={c} onClick={() => setCategory(c)}
-              className={`chip ${category === c ? 'chip-on' : 'border-line'}`}
+              className={`chip ${category === c ? 'bg-ink text-white border-ink dark:bg-white dark:text-ink dark:border-white' : 'border-black/10 dark:border-white/15'}`}
             >{c}</button>
           ))}
         </div>
@@ -40,16 +40,16 @@ export default function LogExpenseModal({ bikeName, onClose, onSave, initial }) 
         <DateField value={date} onChange={setDate} />
 
         <div>
-          <label className="block text-sm font-medium text-muted mb-2">Amount (₹) *</label>
+          <label className="block text-sm font-medium text-ink/70 dark:text-white/70 mb-2">Amount (₹) *</label>
           <input className="input" type="number" min="0.01" step="0.01" inputMode="decimal" placeholder="0" value={amount} onChange={(e) => setAmount(e.target.value)} required />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-muted mb-2">Note (optional)</label>
+          <label className="block text-sm font-medium text-ink/70 dark:text-white/70 mb-2">Note (optional)</label>
           <input className="input" placeholder="What was this for?" value={note} onChange={(e) => setNote(e.target.value)} />
         </div>
 
-        {error && <p className="text-sm text-alert">{error}</p>}
+        {error && <p className="text-sm text-red-500">{error}</p>}
         <button className="btn-primary" disabled={busy}>{busy ? 'Saving…' : initial ? 'Save Changes' : 'Save Expense'}</button>
       </form>
     </Sheet>

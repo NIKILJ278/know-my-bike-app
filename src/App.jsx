@@ -22,8 +22,8 @@ import { useBikes } from './context/BikeContext'
 
 function Splash() {
   return (
-    <div className="h-screen w-full flex flex-col items-center justify-center gap-3 bg-ground">
-      <Logo size={128} />
+    <div className="h-screen w-full flex flex-col items-center justify-center gap-3 bg-bg-light dark:bg-bg-dark">
+      <Logo />
     </div>
   )
 }
@@ -32,9 +32,9 @@ function Splash() {
 // rider's bikes had been deleted.
 function CantLoad({ onRetry }) {
   return (
-    <div className="h-screen w-full flex flex-col items-center justify-center text-center px-6 bg-ground text-fg">
-      <p className="font-semibold text-lg mb-1">Couldn't load your garage</p>
-      <p className="text-muted mb-6">Your data is safe. Check your connection and try again.</p>
+    <div className="h-screen w-full flex flex-col items-center justify-center text-center px-6 bg-bg-light dark:bg-bg-dark text-ink dark:text-white">
+      <p className="font-bold text-lg mb-1">Couldn't load your garage</p>
+      <p className="text-ink/50 dark:text-white/50 mb-6">Your data is safe. Check your connection and try again.</p>
       <button onClick={onRetry} className="btn-primary w-auto px-6">Try again</button>
     </div>
   )

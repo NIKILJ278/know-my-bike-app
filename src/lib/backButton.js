@@ -16,7 +16,7 @@ export function useCloseOnBack(onClose) {
   }, [])
 }
 
-const TABS = ['/', '/logbook', '/rides', '/profile']
+const TABS = ['/', '/logbook', '/vault', '/rides', '/ask-ai', '/profile']
 
 export function startBackButton() {
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape') open.at(-1)?.() })

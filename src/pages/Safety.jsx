@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Capacitor } from '@capacitor/core'
-import { BackHeader } from '../components/Header.jsx'
 import { useSafety } from '../context/SafetyContext'
 import { useSosTap } from '../components/SosButton.jsx'
 import { MAX_CONTACTS, RideSafety, SENSITIVITY, cleanPhone, samePhone } from '../lib/safety'
 
 export default function Safety() {
+  const navigate = useNavigate()
   const { settings, state, updateSettings } = useSafety()
   const tapSos = useSosTap()
   const [status, setStatus] = useState(null)
@@ -22,10 +23,10 @@ export default function Safety() {
   const { contacts } = settings
 
   return (
-    <>
-    <BackHeader title="SOS and crash detection" to="/profile" />
-    <div className="px-4 pt-4 pb-8">
-      <p className="text-muted mb-6">
+    <div className="px-4 page-top pb-4">
+      <button onClick={() => navigate(-1)} className="text-sm font-semibold text-ink/50 dark:text-white/50 mb-2">Back</button>
+      <h1 className="text-2xl font-display font-extrabold">SOS and crash detection</h1>
+      <p className="text-ink/50 dark:text-white/50 mb-6">
         Texts your location to people you trust. Works without mobile data, as long as there is phone signal.
       </p>
 
@@ -51,7 +52,7 @@ export default function Safety() {
       {status.autoSms && <CrashDetection settings={settings} status={status} guard={state.guard} onStatus={setStatus} onChange={updateSettings} />}
 
       <section className="mb-8">
-        <h2 className="section-title mb-1">Group rides</h2>
+        <h2 className="font-display font-bold text-lg mb-1">Group rides</h2>
         <Toggle
           label="Alert my ride group"
           hint="Riders in your active group rides see your SOS, location and phone number if they have the app open."
@@ -61,13 +62,12 @@ export default function Safety() {
       </section>
 
       {contacts.length > 0 && (
-        <button onClick={tapSos} className="tap w-full rounded-lg bg-red-600 text-white font-semibold py-3.5 mb-4">Start SOS</button>
+        <button onClick={tapSos} className="tap w-full rounded-2xl bg-red-600 text-white font-semibold py-3.5 mb-4">Start SOS</button>
       )}
-      <p className="text-xs text-muted">
+      <p className="text-xs text-ink/50 dark:text-white/50">
         SOS and crash detection can fail, for example with no signal, an empty battery, or a crash the phone doesn't notice. Don't rely on them alone. Your operator's normal SMS charges apply.
       </p>
     </div>
-    </>
   )
 }
 
@@ -90,21 +90,21 @@ function Contacts({ contacts, onChange }) {
   const open = adding || contacts.length === 0
   return (
     <section className="mb-8">
-      <h2 className="section-title mb-3">Emergency contacts</h2>
+      <h2 className="font-display font-bold text-lg mb-3">Emergency contacts</h2>
       {contacts.length > 0 && (
-        <ul className="card px-4 divide-y divide-line mb-3">
+        <ul className="card px-4 divide-y divide-black/5 dark:divide-white/10 mb-3">
           {contacts.map((c, i) => (
             <li key={c.phone} className="py-3 flex items-center gap-3">
               <div className="flex-1 min-w-0">
                 <p className="font-semibold truncate">{c.name}</p>
-                <p className="text-sm text-muted">{c.phone}{i === 0 && contacts.length > 1 ? ', called first' : ''}</p>
+                <p className="text-sm text-ink/50 dark:text-white/50">{c.phone}{i === 0 && contacts.length > 1 ? ', called first' : ''}</p>
               </div>
               {i > 0 && (
-                <button onClick={() => onChange([c, ...contacts.filter((x) => x.phone !== c.phone)])} aria-label={`Call ${c.name} first`} className="tap text-sm font-semibold text-link">
+                <button onClick={() => onChange([c, ...contacts.filter((x) => x.phone !== c.phone)])} aria-label={`Call ${c.name} first`} className="tap text-sm font-semibold text-amber-dark dark:text-amber">
                   Call first
                 </button>
               )}
-              <button onClick={() => onChange(contacts.filter((x) => x.phone !== c.phone))} aria-label={`Remove ${c.name}`} className="tap text-sm font-semibold text-alert">
+              <button onClick={() => onChange(contacts.filter((x) => x.phone !== c.phone))} aria-label={`Remove ${c.name}`} className="tap text-sm font-semibold text-red-600 dark:text-red-400">
                 Remove
               </button>
             </li>
@@ -115,16 +115,16 @@ function Contacts({ contacts, onChange }) {
         <form onSubmit={submit} className="flex flex-col gap-3">
           <input className="input" aria-label="Contact name" placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} />
           <input className="input" aria-label="Contact phone number" placeholder="+91 98765 43210" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
-          {error && <p className="text-sm text-alert">{error}</p>}
+          {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
           <button className="btn-primary">Save contact</button>
           {contacts.length > 0 && <button type="button" onClick={() => { setAdding(false); setError('') }} className="tap text-sm font-semibold py-1">Cancel</button>}
         </form>
       ) : contacts.length < MAX_CONTACTS ? (
-        <button onClick={() => setAdding(true)} className="tap text-sm font-semibold text-link">Add another contact</button>
+        <button onClick={() => setAdding(true)} className="tap text-sm font-semibold text-amber-dark dark:text-amber">Add another contact</button>
       ) : (
-        <p className="text-sm text-muted">You can have up to {MAX_CONTACTS} contacts.</p>
+        <p className="text-sm text-ink/50 dark:text-white/50">You can have up to {MAX_CONTACTS} contacts.</p>
       )}
-      <p className="text-xs text-muted mt-3">Contacts are saved only on this phone. Add them again if you change phones or reinstall the app.</p>
+      <p className="text-xs text-ink/50 dark:text-white/50 mt-3">Contacts are saved only on this phone. Add them again if you change phones or reinstall the app.</p>
     </section>
   )
 }
@@ -133,7 +133,7 @@ function AutoCall({ on, status, name, onStatus, onChange }) {
   const missing = [on && !status.call && 'phone calls', !status.location && 'precise location'].filter(Boolean).join(' and ')
   return (
     <section className="mb-8">
-      <h2 className="section-title mb-1">Phone call</h2>
+      <h2 className="font-display font-bold text-lg mb-1">Phone call</h2>
       <Toggle
         label={`Call ${name} automatically`}
         hint="After the message, SOS rings your first contact on speaker, without another tap. It can't call 112 by itself, but the button is on the SOS screen."
@@ -144,7 +144,7 @@ function AutoCall({ on, status, name, onStatus, onChange }) {
         <div className="card p-4 mt-1">
           <p className="text-sm">SOS needs permission for {missing}. If nothing happens when you tap Allow, turn it on in the app's settings.</p>
           <div className="grid grid-cols-2 gap-3 mt-3">
-            <button onClick={() => RideSafety.openAppSettings()} className="tap rounded-lg border border-line font-medium">App settings</button>
+            <button onClick={() => RideSafety.openAppSettings()} className="tap rounded-2xl border border-black/10 dark:border-white/15 font-medium">App settings</button>
             <button onClick={() => RideSafety.prepare().then(onStatus)} className="btn-primary">Allow</button>
           </div>
         </div>
@@ -173,19 +173,19 @@ function TextPermission({ status, onStatus, contacts }) {
     return (
       <section className="card p-4 mb-8">
         <p className="font-semibold">Allow {missing}</p>
-        <p className="text-sm text-muted mt-1">
+        <p className="text-sm text-ink/50 dark:text-white/50 mt-1">
           SMS lets the app text your contacts by itself. Location goes in that text. Neither is used for anything else here.
         </p>
         <button onClick={async () => { onStatus(await RideSafety.prepare()); setAsked(true) }} className="btn-primary mt-3">Allow</button>
         {asked && (
           <div className="text-sm mt-4">
             <p className="font-semibold">Still blocked?</p>
-            <ol className="list-decimal pl-5 mt-1 space-y-1 text-muted">
+            <ol className="list-decimal pl-5 mt-1 space-y-1 text-ink/50 dark:text-white/50">
               <li>Open the app's settings below.</li>
               <li>If there is a three-dot menu at the top, tap it and choose "Allow restricted settings".</li>
               <li>Open Permissions, then allow SMS and precise Location.</li>
             </ol>
-            <button onClick={() => RideSafety.openAppSettings()} className="tap font-semibold text-link mt-3">Open app settings</button>
+            <button onClick={() => RideSafety.openAppSettings()} className="tap font-semibold text-amber-dark dark:text-amber mt-3">Open app settings</button>
           </div>
         )}
       </section>
@@ -202,7 +202,7 @@ function TextPermission({ status, onStatus, contacts }) {
         <div className="card p-4">
           <p className="text-sm">Send a text marked as a test to {contacts.map((c) => c.name).join(', ')}?</p>
           <div className="flex gap-5 mt-3">
-            <button onClick={sendTest} className="tap text-sm font-semibold text-link">Send test</button>
+            <button onClick={sendTest} className="tap text-sm font-semibold text-amber-dark dark:text-amber">Send test</button>
             <button onClick={() => setConfirming(false)} className="tap text-sm font-semibold">Cancel</button>
           </div>
         </div>
@@ -215,7 +215,7 @@ function TextPermission({ status, onStatus, contacts }) {
           <span>{{ sent: 'Sent', failed: 'Not sent' }[results[c.phone]] || 'Sending…'}</span>
         </p>
       ))}
-      {error && <p className="text-sm text-alert mt-2">{error}</p>}
+      {error && <p className="text-sm text-red-600 dark:text-red-400 mt-2">{error}</p>}
     </section>
   )
 }
@@ -245,14 +245,14 @@ function CrashDetection({ settings, status, guard, onStatus, onChange }) {
 
   return (
     <section className="mb-8">
-      <h2 className="section-title mb-1">Crash detection</h2>
+      <h2 className="font-display font-bold text-lg mb-1">Crash detection</h2>
       <Toggle
         label={guard ? 'On for this ride' : 'Turn on for this ride'}
         hint={`After a hard impact and a sudden stop, an alarm sounds for ${settings.crashCountdownSec} seconds. If you don't cancel, your contacts are texted.`}
         on={guard}
         onChange={toggle}
       />
-      {error && <p className="text-sm text-alert mb-2">{error}</p>}
+      {error && <p className="text-sm text-red-600 dark:text-red-400 mb-2">{error}</p>}
       {settings.crashDetection && (
         <Toggle
           label="Turn on automatically"
@@ -269,13 +269,13 @@ function CrashDetection({ settings, status, guard, onStatus, onChange }) {
             role="radio"
             aria-checked={settings.sensitivity === key}
             onClick={() => pick(key)}
-            className={`chip ${settings.sensitivity === key ? 'chip-on' : 'border-line'}`}
+            className={`chip ${settings.sensitivity === key ? 'bg-ink text-white border-ink dark:bg-white dark:text-ink dark:border-white' : 'border-black/10 dark:border-white/15'}`}
           >
             {s.label}
           </button>
         ))}
       </div>
-      <p className="text-xs text-muted mt-2">{SENSITIVITY[settings.sensitivity]?.hint}</p>
+      <p className="text-xs text-ink/50 dark:text-white/50 mt-2">{SENSITIVITY[settings.sensitivity]?.hint}</p>
     </section>
   )
 }
@@ -285,9 +285,9 @@ function Toggle({ label, hint, on, onChange }) {
     <button role="switch" aria-checked={on} onClick={() => onChange(!on)} className="w-full text-left flex items-start gap-4 py-3">
       <span className="flex-1">
         <span className="block font-semibold">{label}</span>
-        <span className="block text-sm text-muted mt-0.5">{hint}</span>
+        <span className="block text-sm text-ink/50 dark:text-white/50 mt-0.5">{hint}</span>
       </span>
-      <span aria-hidden="true" className={`mt-1 w-12 h-7 rounded-full p-1 shrink-0 transition-colors ${on ? 'bg-green-600' : 'bg-muted/40'}`}>
+      <span aria-hidden="true" className={`mt-1 w-12 h-7 rounded-full p-1 shrink-0 transition-colors ${on ? 'bg-green-600' : 'bg-black/20 dark:bg-white/25'}`}>
         <span className={`block w-5 h-5 rounded-full bg-white transition-transform ${on ? 'translate-x-5' : ''}`} />
       </span>
     </button>
