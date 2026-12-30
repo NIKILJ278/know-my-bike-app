@@ -5,7 +5,6 @@ import { useAuth } from '../context/AuthContext'
 import LogEntry from './LogEntry.jsx'
 import { useBikes } from '../context/BikeContext'
 import { useUserReport } from '../hooks/useUserReport'
-import { useOnlineStatus } from '../hooks/useOnlineStatus'
 import { scheduleExpiryNotifications } from '../lib/notifications'
 
 function NotificationsBridge() {
@@ -29,7 +28,6 @@ function NotificationsBridge() {
 const TABS = ['/', '/logbook', '/rides', '/profile']
 
 export default function Layout() {
-  const online = useOnlineStatus()
   const { pathname } = useLocation()
   const [log, setLog] = useState(null) // { kind } while something is being added
   const onTab = TABS.includes(pathname)
@@ -39,11 +37,6 @@ export default function Layout() {
   return (
     <div className={`max-w-lg mx-auto min-h-dvh ${onTab ? 'pb-[calc(5.5rem+env(safe-area-inset-bottom))]' : ''}`}>
       <NotificationsBridge />
-      {!online && (
-        <div role="status" className="safe-top bg-amber text-ink">
-          <p className="text-sm font-medium text-center py-1.5">You're offline. This is your last saved data.</p>
-        </div>
-      )}
       <Outlet context={{ openLog: (kind) => setLog({ kind }) }} />
       {onTab && <BottomNav onLog={() => setLog({})} />}
       {log && <LogEntry kind={log.kind} onClose={() => setLog(null)} />}

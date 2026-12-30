@@ -57,7 +57,7 @@ export default function Profile() {
     <>
       <TabHeader title="Profile" />
 
-      <div className="px-4 flex flex-col gap-6">
+      <div className="px-4 pt-4 flex flex-col gap-6">
         {saveError && <p role="alert" className="text-sm text-alert">{saveError}</p>}
 
         <div className="list">

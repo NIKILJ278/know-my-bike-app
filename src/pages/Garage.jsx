@@ -4,6 +4,8 @@ import { useBikes } from '../context/BikeContext'
 import { useTable } from '../hooks/useTable'
 import { useBikePeople } from '../hooks/useBikePeople'
 import SosButton from '../components/SosButton.jsx'
+import { AppBar } from '../components/Header.jsx'
+import Wordmark from '../components/Wordmark.jsx'
 import Sheet from '../components/Sheet.jsx'
 import BikeDash from '../components/BikeDash.jsx'
 import BikeInvites from '../components/BikeInvites.jsx'
@@ -18,7 +20,7 @@ import { comingUp } from '../lib/comingUp'
 import { formatINR, formatDay } from '../lib/format'
 import { formatOdometer } from '../lib/odometer'
 import { iconFor } from '../lib/categoryVisual'
-import { ChevronDownIcon, ChevronRightIcon, PlusIcon } from '../components/icons/Icon.jsx'
+import { ChevronRightIcon, PlusIcon } from '../components/icons/Icon.jsx'
 
 const NEWEST_FIRST = { column: 'logged_at', ascending: false }
 const sum = (rows) => rows.reduce((s, r) => s + Number(r.amount || 0), 0)
@@ -66,23 +68,12 @@ export default function Garage() {
 
   return (
     <>
-      <header className="safe-top px-4">
-        <div className="flex items-center gap-3 pt-4 pb-3">
-          <div className="flex-1 min-w-0">
-            <h1 className="text-[1.75rem] leading-none font-display font-semibold">
-              <button onClick={() => setModal('bikes')} className="tap max-w-full flex items-center gap-1 py-1">
-                <span className="truncate">{activeBike.name}</span>
-                <ChevronDownIcon size={24} className="shrink-0" />
-                <span className="sr-only">Switch bike</span>
-              </button>
-            </h1>
-            {activeBike.make && activeBike.make !== activeBike.name && <p className="text-[15px] text-muted truncate">{activeBike.make}</p>}
-          </div>
-          <SosButton />
-        </div>
-      </header>
+      <AppBar flush>
+        <Wordmark size={24} className="flex-1" />
+        <SosButton />
+      </AppBar>
 
-      <BikeDash bike={activeBike} mileage={mileage} onOdometer={() => setModal('odometer')} onMileage={() => setModal('mileage')} />
+      <BikeDash bike={activeBike} mileage={mileage} onOdometer={() => setModal('odometer')} onMileage={() => setModal('mileage')} onSwitch={() => setModal('bikes')} />
 
       <div className="px-4 pt-4 flex flex-col gap-6">
         <BikeInvites />

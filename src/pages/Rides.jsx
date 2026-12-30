@@ -66,7 +66,7 @@ export default function Rides() {
         <SosButton />
       </TabHeader>
 
-      <div className={`px-4 flex flex-col gap-6 ${selectMode && selected.size > 0 ? 'pb-20' : ''}`}>
+      <div className={`px-4 pt-4 flex flex-col gap-6 ${selectMode && selected.size > 0 ? 'pb-20' : ''}`}>
         {!selectMode && (
           <div className="grid grid-cols-2 gap-3">
             <button onClick={() => setShowModal(true)} className="btn-primary flex items-center justify-center gap-2"><PlusIcon /> Group ride</button>

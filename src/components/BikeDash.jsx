@@ -5,10 +5,10 @@ import { removeBikePhotos, uploadBikePhoto } from '../lib/files'
 import { pickPhoto } from '../lib/pickPhoto'
 import { formatOdometer } from '../lib/odometer'
 import Odometer from './Odometer.jsx'
-import { CameraIcon } from './icons/Icon.jsx'
+import { CameraIcon, ChevronDownIcon } from './icons/Icon.jsx'
 
 /** The bike's photo, with its two dashboard figures underneath. */
-export default function BikeDash({ bike, mileage, onOdometer, onMileage }) {
+export default function BikeDash({ bike, mileage, onOdometer, onMileage, onSwitch }) {
   const { user } = useAuth()
   const { updateBike, isOwner } = useBikes()
   const [uploading, setUploading] = useState(false)
@@ -42,8 +42,18 @@ export default function BikeDash({ bike, mileage, onOdometer, onMileage }) {
 
   return (
     <section aria-label={bike.name} className="bg-ink text-white">
+      <div className="px-4 pt-2 pb-1">
+        <h1 className="text-[1.75rem] leading-none font-display font-semibold">
+          <button onClick={onSwitch} className="tap max-w-full flex items-center gap-1 py-1">
+            <span className="truncate">{bike.name}</span>
+            <ChevronDownIcon size={24} className="shrink-0" />
+            <span className="sr-only">Switch bike</span>
+          </button>
+        </h1>
+        {bike.make && bike.make !== bike.name && <p className="text-[15px] text-white/75 truncate">{bike.make}</p>}
+      </div>
       {bike.photo_url && (
-        <div className="relative">
+        <div className="relative mt-3">
           <img src={bike.photo_url} alt={bike.name} className="w-full h-60 object-cover" />
           {isOwner && (
             <button onClick={choosePhoto} disabled={uploading} aria-label="Change photo" className="tap absolute bottom-3 right-3 w-11 h-11 rounded-lg bg-black/60 flex items-center justify-center">

@@ -125,7 +125,16 @@ export default function Logbook() {
 
   return (
     <>
-      <TabHeader title="Logbook" subtitle={activeBike.name}>
+      <TabHeader title="Logbook" subtitle={activeBike.name} below={(
+        <div role="tablist" aria-label="Logs" className="flex px-4">
+          {TABS.map((t) => (
+            <button key={t} role="tab" aria-selected={tab === t} onClick={() => switchTab(t)}
+              className={`flex-1 h-11 border-b-[3px] font-medium ${tab === t ? 'border-amber text-white' : 'border-transparent text-white/70'}`}>
+              {t}
+            </button>
+          ))}
+        </div>
+      )}>
         {rowsForTab.length > 0 && !selectMode && (
           <button onClick={exportCurrentTab} aria-label="Export as a spreadsheet file" className="tap w-11 h-11 flex items-center justify-center"><ExportIcon size={22} /></button>
         )}
@@ -133,15 +142,6 @@ export default function Logbook() {
           <button onClick={() => (selectMode ? exitSelectMode() : setSelectMode(true))} className="tap h-11 text-link font-medium">{selectMode ? 'Cancel' : 'Select'}</button>
         )}
       </TabHeader>
-
-      <div role="tablist" aria-label="Logs" className="sticky top-0 z-20 bg-ground border-b border-line flex px-4 pt-[env(safe-area-inset-top)]">
-        {TABS.map((t) => (
-          <button key={t} role="tab" aria-selected={tab === t} onClick={() => switchTab(t)}
-            className={`flex-1 h-11 -mb-px border-b-[3px] font-medium ${tab === t ? 'border-amber text-fg' : 'border-transparent text-muted'}`}>
-            {t}
-          </button>
-        ))}
-      </div>
 
       <div className={`px-4 pt-4 flex flex-col gap-4 ${selecting ? 'pb-20' : ''}`}>
         {tableForTab.rows.length > 5 && (
