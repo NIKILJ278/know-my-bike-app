@@ -74,10 +74,6 @@ the link in it **on the same phone**, and the app opens on "Set a new password".
 `com.knowmybike.app://login-callback` must be in **Authentication → URL
 Configuration → Redirect URLs**.
 
-Optional: to let riders type a code instead, add `Your code is: {{ .Token }}` to
-**Authentication → Email Templates → Reset Password**. Free projects created
-after 3 June 2026 need custom SMTP before they can edit templates.
-
 ## 7. Deploy the "Ask AI" edge function (optional but recommended)
 
 The Ask AI tab calls a Supabase Edge Function so your AI provider key is

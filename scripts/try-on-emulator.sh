@@ -51,7 +51,7 @@ tap() {
   echo "$1: $at"
   "$adb" shell input tap $(cut -d' ' -f1,2 <<<"$at")
 }
-trap '"$adb" logcat -d >screens/logcat.txt || true' EXIT
+trap '[ -s screens/logcat.txt ] || timeout 30 "$adb" logcat -d >screens/logcat.txt || true' EXIT
 
 "$adb" install -g "$apk"
 "$adb" logcat -c
