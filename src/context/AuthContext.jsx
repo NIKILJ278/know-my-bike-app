@@ -126,10 +126,9 @@ export function AuthProvider({ children }) {
     return { data, error }
   }
 
-  // ---- OTP-based password reset ----
+  // ---- Password reset by email link ----
   // Step 1: send the reset email. Supabase's standard email has only a link,
-  // which opens the app and lands on "Set a new password". If the template in
-  // the dashboard also includes {{ .Token }}, the code can be typed instead.
+  // which opens the app and lands on "Set a new password".
   const requestPasswordReset = async (email) => {
     const { data, error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: Capacitor.isNativePlatform() ? NATIVE_REDIRECT_URL : window.location.origin,
@@ -137,17 +136,7 @@ export function AuthProvider({ children }) {
     return { data, error }
   }
 
-  // Step 2: verify the code the user typed in.
-  const verifyResetOtp = async ({ email, token }) => {
-    const { data, error } = await supabase.auth.verifyOtp({
-      email,
-      token,
-      type: 'recovery',
-    })
-    return { data, error }
-  }
-
-  // Step 3: once verified, the user has a temporary session — set the new password.
+  // Step 2: the link has signed the user in — set the new password.
   const updatePassword = async (newPassword) => {
     const { data, error } = await supabase.auth.updateUser({ password: newPassword })
     // Whoever knew the old password is signed out everywhere else.
@@ -183,7 +172,6 @@ export function AuthProvider({ children }) {
     signInWithEmail,
     signInWithGoogle,
     requestPasswordReset,
-    verifyResetOtp,
     updatePassword,
     updateProfile,
     signOut,
