@@ -3,7 +3,7 @@ import { Capacitor } from '@capacitor/core'
 import { useAuth } from '../context/AuthContext'
 import { useSafety } from '../context/SafetyContext'
 import { useRideSos } from '../hooks/useRideSos'
-import { RideSafety, mapsLink, smsLink, whatsappLink } from '../lib/safety'
+import { RideSafety, mapsLink, smsLink } from '../lib/safety'
 import { CheckCircleIcon, WarningIcon } from './icons/Icon.jsx'
 
 /** Full-screen SOS states, above everything else in the app. */
@@ -61,14 +61,14 @@ function Countdown({ state }) {
 const TITLES = {
   sending: 'Texting your contacts',
   sent: 'SOS sent',
-  failed: 'Texts could not be sent',
-  manual: 'Send the text yourself',
+  failed: 'The app could not text anyone',
+  manual: 'The app has not texted anyone',
 }
 const DETAILS = {
   sending: 'If there is no signal, the app keeps trying for about 10 minutes.',
   sent: 'Stay where you are if it is safe. Keep your phone on so people can call you.',
-  failed: 'Open your messages app to send it, or call for help.',
-  manual: 'The message is ready in your messages app. Tap Send there.',
+  failed: 'Your texts did not go out. Call for help now.',
+  manual: "This phone can't text by itself. The message is ready in your messages app, so tap Send there, or call for help.",
 }
 const STATUS = { sending: 'Sending…', sent: 'Sent', failed: 'Not sent' }
 
@@ -93,8 +93,11 @@ function Progress({ state, rideCount }) {
     <Screen tone={safeSent ? 'bg-green-800' : 'bg-red-700'}>
       <h1 className="text-3xl font-extrabold">{safeSent ? "Glad you're OK" : TITLES[phase]}</h1>
       <p className="text-white/80 mt-2">
-        {safeSent ? 'Anyone who was alerted is being told that you are safe.' : DETAILS[phase]}
+        {safeSent ? 'Anyone who was alerted is being told that you are safe.' : phase === 'manual' && state.willText ? 'Your texts go out by themselves while Messages is open. If this screen still shows, tap Send there or call for help.' : DETAILS[phase]}
       </p>
+      {!safeSent && phase === 'sent' && unsent.length > 0 && (
+        <p role="alert" className="mt-3 rounded-2xl bg-white text-red-700 font-semibold px-4 py-3">Not texted: {unsent.map((r) => r.name).join(', ')}</p>
+      )}
       {!safeSent && state.willCall && (
         <p role="status" className="mt-3 font-semibold">
           {{ calling: `Calling ${first?.name} on speaker`, failed: `Could not call ${first?.name}. Tap below to call.` }[state.callStatus] || `Calling ${first?.name} next`}
@@ -111,17 +114,6 @@ function Progress({ state, rideCount }) {
         <a href={messages} className={`${bigButton} bg-white/15 mt-3 block`}>
           Open messages app
         </a>
-      )}
-
-      {!safeSent && phase !== 'sending' && state.message && (
-        <div className="mt-6">
-          <p className="font-semibold">Send it on WhatsApp too</p>
-          <div className="flex flex-wrap gap-2 mt-2">
-            {recipients.map((r) => (
-              <a key={r.phone} href={whatsappLink(r.phone, state.message)} target="_blank" rel="noreferrer" className="tap rounded-full bg-white/15 font-semibold px-5 py-3">{r.name}</a>
-            ))}
-          </div>
-        </div>
       )}
 
       {phase !== 'manual' && (alerted || !safeSent) && (

@@ -49,13 +49,6 @@ export function cleanPhone(input) {
 /** Two ways of writing one number (+91 98…, 098…) end in the same 10 digits. */
 export const samePhone = (a, b) => a.slice(-10) === b.slice(-10)
 
-/** One tap away: WhatsApp has no way for an app to send by itself. */
-export function whatsappLink(phone, body) {
-  let digits = phone.replace(/\D/g, '').replace(/^0+/, '')
-  if (digits.length === 10) digits = `91${digits}` // saved without a country code
-  return `https://wa.me/${digits}?text=${encodeURIComponent(body)}`
-}
-
 // plugins/ride-safety/ios. Apple only lets it send while the app is in the
 // background, so it waits for the messages app, which SOS opens as a backup.
 const CriticalText = registerPlugin('CriticalText')
