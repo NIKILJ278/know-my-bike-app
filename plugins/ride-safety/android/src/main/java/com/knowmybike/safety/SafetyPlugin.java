@@ -19,6 +19,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /** The bridge between the app's screens and {@link SafetyService}. */
@@ -95,7 +96,7 @@ public class SafetyPlugin extends Plugin {
     @PluginMethod
     public void prepare(PluginCall call) {
         List<String> missing = new ArrayList<>();
-        if (!granted(Manifest.permission.SEND_SMS)) missing.add("sms");
+        if (canAskForSms() && !granted(Manifest.permission.SEND_SMS)) missing.add("sms");
         if (!granted(Manifest.permission.ACCESS_FINE_LOCATION)) missing.add("location");
         if (Build.VERSION.SDK_INT >= 33 && !granted(Manifest.permission.POST_NOTIFICATIONS)) missing.add("notifications");
         if (missing.isEmpty()) call.resolve(status());
@@ -109,6 +110,10 @@ public class SafetyPlugin extends Plugin {
 
     @PluginMethod
     public void startGuard(PluginCall call) {
+        if (!canAskForSms()) {
+            call.reject("Crash detection isn't in this version of the app.");
+            return;
+        }
         run(call, SafetyService.ACTION_GUARD_ON, 0);
     }
 
@@ -181,11 +186,25 @@ public class SafetyPlugin extends Plugin {
         JSObject o = new JSObject();
         o.put("native", true);
         o.put("telephony", getContext().getPackageManager().hasSystemFeature(PackageManager.FEATURE_TELEPHONY));
+        o.put("autoSms", canAskForSms());
         o.put("sms", granted(Manifest.permission.SEND_SMS));
         o.put("location", granted(Manifest.permission.ACCESS_FINE_LOCATION));
         o.put("notifications", Build.VERSION.SDK_INT < 33 || granted(Manifest.permission.POST_NOTIFICATIONS));
         o.put("motionSensor", sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) != null);
         return o;
+    }
+
+    /** Some builds leave the SMS permission out. See scripts/remove-sms-permission.cjs. */
+    private boolean canAskForSms() {
+        try {
+            String[] declared = getContext()
+                .getPackageManager()
+                .getPackageInfo(getContext().getPackageName(), PackageManager.GET_PERMISSIONS)
+                .requestedPermissions;
+            return declared != null && Arrays.asList(declared).contains(Manifest.permission.SEND_SMS);
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
+        }
     }
 
     private boolean granted(String permission) {

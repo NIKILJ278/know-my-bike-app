@@ -61,7 +61,7 @@ class SafetyWeb extends WebPlugin {
   async clear() { this.config = {} }
   async getState() { return this.state }
   async getStatus() {
-    return { native: false, telephony: false, sms: false, location: false, notifications: false, motionSensor: false }
+    return { native: false, autoSms: false, telephony: false, sms: false, location: false, notifications: false, motionSensor: false }
   }
   async prepare() { return this.getStatus() }
   async startGuard() { throw this.unavailable('Crash detection needs the Android app.') }

@@ -38,7 +38,7 @@ jobs:
         run: node ./node_modules/@capacitor/cli/bin/capacitor sync ios
 
       # Unsigned: Apple only lets a phone run it once it has been signed with
-      # somebody's Apple ID. See "Put it on an iPhone" in the README.
+      # somebody's Apple ID. See "Put it on an iPhone" in docs/SETUP.md.
       - name: Build unsigned IPA
         working-directory: ios/App
         run: |
