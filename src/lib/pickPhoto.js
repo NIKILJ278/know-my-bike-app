@@ -31,10 +31,15 @@ export async function pickPhoto({ allowCamera = true } = {}) {
     const input = document.createElement('input')
     input.type = 'file'
     input.accept = 'image/*'
+    // Safari can drop the result of an input that isn't on the page.
+    input.style.display = 'none'
+    document.body.appendChild(input)
     input.onchange = () => {
       const file = input.files?.[0]
+      input.remove()
       file ? resolve(file) : reject(new Error('No photo selected'))
     }
+    input.oncancel = () => { input.remove(); reject(new Error('No photo selected')) }
     input.click()
   })
 }

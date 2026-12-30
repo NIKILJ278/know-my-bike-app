@@ -1,3 +1,5 @@
+import { osmJson } from './osm'
+
 // Free place search via OpenStreetMap's Nominatim, used for ride waypoints
 // so this works with zero setup. If you get a Google Maps API key later,
 // swap this one function out and the rest of the Rides feature (waypoint
@@ -13,9 +15,8 @@ export async function searchPlaces(query) {
   })
   const url = `https://nominatim.openstreetmap.org/search?${params.toString()}`
   try {
-    const res = await fetch(url, { headers: { 'Accept-Language': 'en' } })
-    if (!res.ok) return []
-    const data = await res.json()
+    const data = await osmJson(url)
+    if (!data) return []
     return data.map((r) => ({
       label: r.display_name,
       lat: Number(r.lat),

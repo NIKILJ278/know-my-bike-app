@@ -12,6 +12,8 @@ function idFor(uuid, salt) {
 }
 
 const WARN_DAYS_BEFORE = 3
+// iPhone keeps at most 64 pending notifications per app and drops the rest.
+const MAX_PENDING = 60
 
 /**
  * Schedules a local notification a few days before each document's expiry
@@ -62,6 +64,7 @@ export async function scheduleExpiryNotifications(documents = [], reminders = []
   })
 
   if (notifications.length) {
-    try { await LocalNotifications.schedule({ notifications }) } catch { /* ignore */ }
+    const soonest = notifications.sort((a, b) => a.schedule.at - b.schedule.at).slice(0, MAX_PENDING)
+    try { await LocalNotifications.schedule({ notifications: soonest }) } catch { /* ignore */ }
   }
 }
