@@ -88,18 +88,16 @@ export default function Garage() {
 
   return (
     <div className="px-4 page-top">
-      <div className="flex items-center justify-between gap-3 mb-4">
-        <div className="min-w-0 flex items-center gap-3">
-          <Logo size={44} />
-          <div className="min-w-0">
-            <h1 className="text-xl font-display font-extrabold truncate">Hello, {displayName}</h1>
-            <p className="text-ink/50 dark:text-white/50 text-sm">Ride safe today.</p>
-          </div>
-        </div>
+      <div className="flex items-center justify-between gap-3">
+        <Logo width={164} />
         <SosHeaderButton />
       </div>
+      <div className="mt-6 mb-8">
+        <h1 className="text-2xl font-display font-extrabold truncate">Hello, {displayName}</h1>
+        <p className="text-ink/50 dark:text-white/50">Ride safe today.</p>
+      </div>
 
-      <div className="flex gap-2 overflow-x-auto -mx-4 px-4 mb-3">
+      <div className="flex gap-2 overflow-x-auto -mx-4 px-4 mb-4">
         {bikes.map((b) => (
           <button key={b.id} onClick={() => setActiveBikeId(b.id)}
             className={`chip ${b.id === activeBike.id ? 'bg-ink text-white border-ink dark:bg-white dark:text-ink dark:border-white' : 'border-black/10 dark:border-white/15'}`}>

@@ -1,4 +1,10 @@
-/** The app's own logo, the same picture as its icon on the home screen. */
-export default function Logo({ size = 96, className = '' }) {
-  return <img src="/icon.png" alt="Know My Bike" width={size} height={size} className={`shrink-0 rounded-[22%] dark:ring-1 dark:ring-white/15 ${className}`} />
+/** The name in the logo's own lettering: dark letters on light, white on dark. */
+export default function Logo({ width = 210, className = '' }) {
+  const size = { width, height: Math.round((width * 96) / 651) }
+  return (
+    <span className={`block shrink-0 ${className}`}>
+      <img src="/letters-light.png" alt="Know My Bike" {...size} className="dark:hidden" />
+      <img src="/letters-dark.png" alt="Know My Bike" {...size} className="hidden dark:block" />
+    </span>
+  )
 }

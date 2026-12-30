@@ -47,6 +47,11 @@ jobs:
             CODE_SIGNING_ALLOWED=NO -quiet build
           mkdir Payload
           cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          # Signing with nobody's name keeps the list of what the app asks Apple
+          # for (automatic SOS texts) in the file, for whoever signs it later.
+          find Payload/App.app/Frameworks -maxdepth 1 \( -name '*.framework' -o -name '*.dylib' \) -exec codesign -f -s - {} +
+          codesign -f -s - --entitlements ../../plugins/ride-safety/ios/App.entitlements Payload/App.app
+          codesign -d --entitlements - Payload/App.app
           zip -qry know-my-bike.ipa Payload
 
       - name: Upload IPA artifact

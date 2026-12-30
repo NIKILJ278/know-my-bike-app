@@ -52,7 +52,7 @@ export default function Signup() {
   return (
     <div className="min-h-screen flex flex-col bg-bg-light dark:bg-bg-dark text-ink dark:text-white px-6 pt-16 pb-10">
       <div className="max-w-sm w-full mx-auto flex-1 flex flex-col">
-        <Logo size={80} className="mb-4" />
+        <Logo width={180} className="mb-10" />
         <h1 className="text-3xl font-display font-extrabold">Create your account</h1>
         <p className="text-ink/50 dark:text-white/50 mt-1 mb-8">Track fuel, service and every rupee spent on your ride.</p>
 

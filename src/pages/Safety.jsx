@@ -5,6 +5,12 @@ import { useSafety } from '../context/SafetyContext'
 import { useSosTap } from '../components/SosButton.jsx'
 import { MAX_CONTACTS, RideSafety, SENSITIVITY, cleanPhone, samePhone } from '../lib/safety'
 
+const IPHONE_TEXT = {
+  ready: 'SOS texts your contacts by itself. Messages also opens as a backup, with the text ready. Crash detection is only on Android.',
+  ask: 'Your iPhone can text your contacts by itself during an SOS. Allow it once for each contact. Until then, Messages opens with the text ready and you tap Send.',
+  unavailable: "Automatic texts aren't available on this iPhone. They need iOS 18.2 or later, and an app signed with Apple's Critical Messaging permission. SOS opens Messages with the text ready, and you tap Send.",
+}
+
 export default function Safety() {
   const navigate = useNavigate()
   const { settings, state, updateSettings } = useSafety()
@@ -33,7 +39,7 @@ export default function Safety() {
       {!status.native && (
         <p className="card p-4 mb-6 text-sm">
           {Capacitor.getPlatform() === 'ios'
-            ? "iPhones don't let apps send texts by themselves. SOS opens Messages with the text ready, and you tap Send. Crash detection is only on Android."
+            ? IPHONE_TEXT[status.iphoneText?.state] || IPHONE_TEXT.unavailable
             : "You're using the website. SOS here opens your messages app with the text ready to send. Automatic texts and crash detection need the Android app."}
         </p>
       )}
@@ -44,7 +50,19 @@ export default function Safety() {
         </div>
       )}
 
-      <Contacts contacts={contacts} onChange={(next) => updateSettings({ contacts: next })} />
+      <Contacts
+        contacts={contacts}
+        onChange={async (next) => {
+          const added = next.length > contacts.length
+          await updateSettings({ contacts: next })
+          // Ask now, once, so that an SOS never has to.
+          if (added && Capacitor.isNativePlatform()) setStatus(await RideSafety.prepare())
+          else refreshStatus()
+        }}
+      />
+      {status.iphoneText?.state === 'ask' && contacts.length > 0 && (
+        <button onClick={() => RideSafety.prepare().then(setStatus)} className="btn-primary mb-8">Allow automatic texts</button>
+      )}
       {status.native && contacts.length > 0 && (
         <AutoCall on={settings.autoCall} status={status} name={contacts[0].name} onStatus={setStatus} onChange={(autoCall) => updateSettings({ autoCall })} />
       )}
