@@ -53,7 +53,9 @@ export function useRides() {
   return { rides, loading, error, startRide, deleteRide, refresh }
 }
 
-export function useRide(rideId) {
+// `scope` lets two parts of the app follow the same ride at once: freshChannel
+// replaces any channel with the same base name, so each needs its own.
+export function useRide(rideId, scope = 'page') {
   const { user } = useAuth()
   const [ride, setRide] = useState(null)
   const [members, setMembers] = useState([])
@@ -85,13 +87,13 @@ export function useRide(rideId) {
 
   useEffect(() => {
     if (!rideId) return
-    const channel = freshChannel(`ride-${rideId}`)
+    const channel = freshChannel(`ride-${scope}-${rideId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'ride_members', filter: `ride_id=eq.${rideId}` }, () => refresh())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'ride_stops', filter: `ride_id=eq.${rideId}` }, () => refresh())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'rides', filter: `id=eq.${rideId}` }, () => refresh())
       .subscribe()
     return () => { supabase.removeChannel(channel) }
-  }, [rideId, refresh])
+  }, [rideId, scope, refresh])
 
   const inviteByPhoneOrCode = async (query) => {
     const { data: found, error: lookupErr } = await supabase.rpc('find_profile_for_invite', { query })

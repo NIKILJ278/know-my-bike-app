@@ -31,6 +31,22 @@ function textNode(text) {
   return el
 }
 
+function riderIcon(rider) {
+  const el = document.createElement('div')
+  el.style.cssText = 'position:relative;width:34px;height:34px'
+  if (rider.heading != null && !rider.stale) {
+    const arrow = document.createElement('div')
+    arrow.style.cssText = `position:absolute;inset:-9px;transform:rotate(${Number(rider.heading)}deg)`
+    arrow.innerHTML = `<div style="margin:0 auto;width:0;height:0;border:6px solid transparent;border-top:0;border-bottom:9px solid ${rider.color}"></div>`
+    el.appendChild(arrow)
+  }
+  const dot = document.createElement('div')
+  dot.style.cssText = `position:absolute;inset:0;border-radius:50%;background:${rider.color};color:white;border:3px solid white;box-shadow:0 1px 5px rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;font:700 14px Inter,sans-serif;opacity:${rider.stale ? 0.55 : 1}`
+  dot.textContent = (rider.name || '?')[0].toUpperCase()
+  el.appendChild(dot)
+  return L.divIcon({ className: '', html: el, iconSize: [34, 34], iconAnchor: [17, 17] })
+}
+
 // Tiles are requested through the service worker registered in main.jsx,
 // which caches every tile image the rider has ever seen. Once a tile is
 // cached, it renders instantly from disk with no network at all — so a
@@ -39,11 +55,15 @@ function textNode(text) {
 // same as any map app.
 const TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
 
-export default function RideMap({ stops = [], onMapClick, onLocate, height = 260, autoLocate = false }) {
+// riders: [{ userId, name, lat, lng, heading, color, stale, detail }]
+export default function RideMap({ stops = [], riders = [], onMapClick, onLocate, height = 260, autoLocate = false }) {
   const containerRef = useRef(null)
   const mapRef = useRef(null)
   const layerRef = useRef(null)
   const meMarkerRef = useRef(null)
+  const riderLayerRef = useRef(null)
+  const riderMarkersRef = useRef(new Map())
+  const framedRidersRef = useRef(false)
   const clickHandlerRef = useRef(onMapClick)
   clickHandlerRef.current = onMapClick
   const [locating, setLocating] = useState(false)
@@ -85,6 +105,9 @@ export default function RideMap({ stops = [], onMapClick, onLocate, height = 260
     map.on('click', (e) => clickHandlerRef.current?.(e.latlng.lat, e.latlng.lng))
     mapRef.current = map
     layerRef.current = L.layerGroup().addTo(map)
+    riderLayerRef.current = L.layerGroup().addTo(map)
+    riderMarkersRef.current = new Map()
+    framedRidersRef.current = false
 
     // Ask for location and center on the rider automatically, the way
     // Google Maps does when you open it — only when there's nothing else
@@ -127,6 +150,39 @@ export default function RideMap({ stops = [], onMapClick, onLocate, height = 260
     map.fitBounds(bounds, { padding: [32, 32], maxZoom: 14 })
   }, [stops])
 
+  const showEveryone = () => {
+    const points = riders.map((r) => [r.lat, r.lng])
+    if (points.length) mapRef.current?.fitBounds(L.latLngBounds(points), { padding: [48, 48], maxZoom: 15 })
+  }
+
+  // Move existing markers instead of redrawing them, so an open popup and
+  // the rider's own zoom and pan survive every position update.
+  useEffect(() => {
+    const layer = riderLayerRef.current
+    if (!layer) return
+    const markers = riderMarkersRef.current
+    const live = new Set(riders.map((r) => r.userId))
+    for (const [id, marker] of markers) {
+      if (!live.has(id)) { marker.remove(); markers.delete(id) }
+    }
+    riders.forEach((r) => {
+      let marker = markers.get(r.userId)
+      if (!marker) {
+        marker = L.marker([r.lat, r.lng], { icon: riderIcon(r), zIndexOffset: 500 }).addTo(layer).bindPopup('')
+        markers.set(r.userId, marker)
+      } else {
+        marker.setLatLng([r.lat, r.lng])
+        marker.setIcon(riderIcon(r))
+      }
+      marker.setPopupContent(textNode([r.name, r.detail].filter(Boolean).join(' · ')))
+    })
+    if (riders.length && !framedRidersRef.current) {
+      framedRidersRef.current = true
+      showEveryone()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [riders])
+
   return (
     <div className="relative isolate w-full rounded-2xl overflow-hidden" style={{ height }}>
       <div ref={containerRef} className="w-full h-full" />
@@ -134,6 +190,15 @@ export default function RideMap({ stops = [], onMapClick, onLocate, height = 260
         <div className="absolute top-3 left-3 z-10 bg-black/75 text-white text-[11px] font-semibold px-2.5 py-1.5 rounded-full flex items-center gap-1.5">
           <span className="w-1.5 h-1.5 rounded-full bg-amber" /> Offline — showing cached map
         </div>
+      )}
+      {riders.length > 0 && (
+        <button
+          type="button"
+          onClick={showEveryone}
+          className="tap absolute top-3 right-3 z-10 h-10 px-4 rounded-full bg-white dark:bg-ink text-ink dark:text-white shadow-card text-sm font-semibold"
+        >
+          Show all riders
+        </button>
       )}
       <button
         type="button"
