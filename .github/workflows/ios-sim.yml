@@ -1,0 +1,51 @@
+name: iPhone simulator test
+on:
+  push:
+    branches: [claude/ios-app-simulator-test]
+permissions:
+  contents: write
+jobs:
+  sim:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: |
+          printf 'VITE_SUPABASE_URL=https://demo.supabase.co\nVITE_SUPABASE_ANON_KEY=demo\n' > .env
+          npm run build
+          cp .smoke/stub.js dist/stub.js
+          sed -i '' 's#<head>#<head><script src="/stub.js"></script>#' dist/index.html
+          npm run ios:add
+          node ./node_modules/@capacitor/cli/bin/capacitor sync ios
+          plutil -lint ios/App/App/Info.plist
+      - run: |
+          xcodebuild -version
+          cd ios/App && xcodebuild -workspace App.xcworkspace -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet build
+      - run: |
+          xcrun simctl list devices available | grep iPhone
+          ID=$(xcrun simctl list devices available | grep -E 'iPhone 1[5-9] Pro \(|iPhone 1[5-9] \(' | tail -1 | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b
+          xcrun simctl install $ID ios/App/build/Build/Products/Debug-iphonesimulator/App.app
+          for p in location microphone photos; do xcrun simctl privacy $ID grant $p com.knowmybike.app; done
+          xcrun simctl location $ID start --speed=15 --interval=1 12.9716,77.5946 13.1716,77.7946
+          mkdir out
+          (xcrun simctl launch --console-pty $ID com.knowmybike.app > out/log.txt 2>&1) &
+          t0=$(date +%s)
+          i=0
+          for n in garage logbook vault sheet ride call askai profile speedometer; do
+            until grep -q "STEP $n" out/log.txt || [ $(( $(date +%s) - t0 )) -gt 240 ]; do sleep 1; done
+            xcrun simctl io $ID screenshot out/$i-$n.png; i=$((i+1))
+          done
+          xcrun simctl openurl $ID 'com.knowmybike.app://login-callback?error=demo' ; sleep 5
+          xcrun simctl io $ID screenshot out/9-url.png
+          grep -a SMOKE out/log.txt; tail -c 3000 out/log.txt
+          xcrun simctl terminate $ID com.knowmybike.app
+          for f in out/*.png; do sips -Z 900 $f >/dev/null; done
+      - if: always()
+        run: |
+          git config user.name ci; git config user.email ci@example.com
+          git checkout --orphan claude/ios-app-simulator-results
+          git rm -rfq --cached . ; git add -f out && git commit -qm results && git push -f origin HEAD:refs/heads/claude/ios-app-simulator-results
