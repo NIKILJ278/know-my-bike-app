@@ -4,14 +4,13 @@ import { useAuth } from '../context/AuthContext'
 import { passwordProblem } from '../lib/password'
 import { CheckCircleIcon } from '../components/icons/Icon.jsx'
 
-const STEPS = { EMAIL: 1, OTP: 2, NEW_PW: 3, DONE: 4 }
+const STEPS = { EMAIL: 1, SENT: 2, NEW_PW: 3, DONE: 4 }
 
 export default function ForgotPassword() {
-  const { requestPasswordReset, verifyResetOtp, updatePassword, recovering, finishRecovery, authError, clearAuthError } = useAuth()
+  const { requestPasswordReset, updatePassword, recovering, finishRecovery, authError, clearAuthError } = useAuth()
   const navigate = useNavigate()
   const [step, setStep] = useState(recovering ? STEPS.NEW_PW : STEPS.EMAIL)
   const [email, setEmail] = useState('')
-  const [otp, setOtp] = useState('')
   const [pw, setPw] = useState('')
   const [pw2, setPw2] = useState('')
   const [error, setError] = useState('')
@@ -24,22 +23,13 @@ export default function ForgotPassword() {
     clearAuthError()
   }, [authError])
 
-  const sendCode = async (e) => {
+  const sendLink = async (e) => {
     e.preventDefault()
     setError(''); setBusy(true)
     const { error } = await requestPasswordReset(email)
     setBusy(false)
     if (error) return setError(error.message)
-    setStep(STEPS.OTP)
-  }
-
-  const verifyCode = async (e) => {
-    e.preventDefault()
-    setError(''); setBusy(true)
-    const { error } = await verifyResetOtp({ email, token: otp })
-    setBusy(false)
-    if (error) return setError(error.message)
-    setStep(STEPS.NEW_PW)
+    setStep(STEPS.SENT)
   }
 
   const setNewPassword = async (e) => {
@@ -66,7 +56,7 @@ export default function ForgotPassword() {
           <>
             <h1 className="text-3xl font-display font-extrabold">Reset password</h1>
             <p className="text-ink/50 dark:text-white/50 mt-1 mb-8">Enter your email and we'll send you a reset link.</p>
-            <form onSubmit={sendCode} className="flex flex-col gap-4">
+            <form onSubmit={sendLink} className="flex flex-col gap-4">
               <input className="input" type="email" placeholder="Email address" value={email} onChange={(e) => setEmail(e.target.value)} required />
               {error && <p className="text-sm text-red-500">{error}</p>}
               <button className="btn-primary mt-2" disabled={busy}>{busy ? 'Sending…' : 'Send email'}</button>
@@ -74,20 +64,12 @@ export default function ForgotPassword() {
           </>
         )}
 
-        {step === STEPS.OTP && (
+        {step === STEPS.SENT && (
           <>
             <h1 className="text-3xl font-display font-extrabold">Check your email</h1>
-            <p className="text-ink/50 dark:text-white/50 mt-1 mb-8">If {email} has an account, a reset email is on its way. Open it on this phone and tap the link. If it shows a code, type it here instead. Can't find it? Check your spam folder.</p>
-            <form onSubmit={verifyCode} className="flex flex-col gap-4">
-              <input
-                className="input text-center tracking-[0.5em] text-xl font-semibold"
-                inputMode="numeric" maxLength={10} placeholder="Code"
-                value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} required
-              />
-              {error && <p className="text-sm text-red-500">{error}</p>}
-              <button className="btn-primary mt-2" disabled={busy}>{busy ? 'Verifying…' : 'Verify code'}</button>
-              <button type="button" onClick={sendCode} className="text-sm font-semibold text-amber-dark dark:text-amber">Send it again</button>
-            </form>
+            <p className="text-ink/50 dark:text-white/50 mt-1 mb-8">If {email} has an account, a reset email is on its way. Open it on this phone and tap the link to set a new password. Can't find it? Check your spam folder.</p>
+            {error && <p className="text-sm text-red-500 mb-4">{error}</p>}
+            <button type="button" onClick={sendLink} className="btn-primary" disabled={busy}>{busy ? 'Sending…' : 'Send it again'}</button>
           </>
         )}
 
