@@ -5,6 +5,8 @@ set -euo pipefail
 apk=$1
 mkdir -p screens
 sdk=$ANDROID_HOME/cmdline-tools/latest/bin
+export ANDROID_AVD_HOME=$PWD/avd # the tools disagree on the default place
+mkdir -p "$ANDROID_AVD_HOME"
 image='system-images;android-36;google_apis;x86_64'
 
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
@@ -13,8 +15,11 @@ sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
 yes 2>/dev/null | "$sdk/sdkmanager" --install "$image" emulator platform-tools >/dev/null || true
 echo no | "$sdk/avdmanager" create avd --force --name try --package "$image" --device pixel_6
 "$ANDROID_HOME/emulator/emulator" -avd try -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >screens/emulator.log 2>&1 &
+emulator=$!
+sleep 10
+kill -0 "$emulator" || { cat screens/emulator.log; exit 1; }
 adb="$ANDROID_HOME/platform-tools/adb"
-timeout 600 "$adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+timeout 420 "$adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
 
 shot() { sleep "$2"; "$adb" exec-out screencap -p >"screens/$1.png"; }
 # Taps the middle of the first thing on screen whose description contains $1.
