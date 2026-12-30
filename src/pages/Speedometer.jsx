@@ -180,13 +180,13 @@ export default function Speedometer() {
   const sweepDeg = pct * 270 // gauge sweeps 270° (like a real dashboard dial)
 
   return (
-    <div className="dark min-h-dvh bg-ground text-fg">
-      <div className="max-w-lg mx-auto min-h-dvh flex flex-col safe-top safe-bottom">
-        <div className="h-14 flex items-center pl-1 pr-4 shrink-0">
+    <div className="min-h-dvh bg-ground text-fg">
+      <div className="max-w-lg mx-auto min-h-dvh flex flex-col safe-bottom">
+        <div className="bar safe-top shrink-0"><div className="h-14 flex items-center pl-1 pr-4">
           <button onClick={goBack} aria-label="Back" className="tap w-11 h-11 flex items-center justify-center"><ChevronLeftIcon size={24} /></button>
           <h1 className="flex-1 text-xl font-display font-semibold">Speedometer</h1>
           <button onClick={tapSos} aria-label="SOS: text my emergency contacts" className="tap h-11 px-4 rounded-lg bg-red-600 text-white font-semibold">SOS</button>
-        </div>
+        </div></div>
 
         <div className="flex-1 flex flex-col items-center justify-center px-4">
           <p role="status" className={`text-[15px] mb-3 ${error ? 'text-alert' : 'text-muted'}`}>
@@ -270,12 +270,12 @@ function Gauge({ speed, sweepDeg, max }) {
 
   return (
     <svg viewBox="0 0 280 236" className="w-full max-w-[22rem]" role="img" aria-label={`${speed.toFixed(0)} km/h`}>
-      <path d={arcPath(startAngle, startAngle + totalSweep)} fill="none" stroke="#ffffff1a" strokeWidth="10" />
+      <path d={arcPath(startAngle, startAngle + totalSweep)} fill="none" stroke="rgb(var(--line))" strokeWidth="10" />
       <path d={arcPath(startAngle, startAngle + sweepDeg)} fill="none" stroke="rgb(var(--accent))" strokeWidth="10" />
       {ticks.map((t, i) => (
         <text key={i} x={t.x} y={t.y} fill="rgb(var(--muted))" fontSize="12" fontWeight="500" textAnchor="middle" dominantBaseline="middle">{t.val}</text>
       ))}
-      <text x={cx} y={cy + 18} textAnchor="middle" fontSize="84" fontWeight="600" fill="#ffffff" className="font-display tabular-nums">{speed.toFixed(0)}</text>
+      <text x={cx} y={cy + 18} textAnchor="middle" fontSize="84" fontWeight="600" fill="rgb(var(--fg))" className="font-display tabular-nums">{speed.toFixed(0)}</text>
       <text x={cx} y={cy + 46} textAnchor="middle" fontSize="16" fill="rgb(var(--muted))">km/h</text>
     </svg>
   )

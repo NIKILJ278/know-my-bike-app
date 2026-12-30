@@ -46,7 +46,7 @@ export default function RegularCosts({ bike, isOwner, onLogged }) {
             <div key={t.id} className="card px-4 py-3 flex items-center gap-3">
               <button type="button" onClick={() => setEditing(t)} disabled={!isOwner} className="flex-1 min-w-0 text-left">
                 <p className="font-semibold truncate">{t.label}, {formatINR(t.amount)}</p>
-                <p className={`text-sm ${isDue ? 'text-link font-semibold' : 'text-muted'}`}>
+                <p className={`text-sm ${isDue ? 'text-warn font-semibold' : 'text-muted'}`}>
                   {EVERY[t.frequency]}, {!due ? 'not logged yet' : isDue ? `due since ${formatDay(due)}` : `next ${formatDay(due)}`}
                 </p>
               </button>

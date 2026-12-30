@@ -92,10 +92,10 @@ export default function Profile() {
             </span>
             <ChevronRightIcon />
           </Link>
-          <button role="switch" aria-checked={theme === 'light'} onClick={toggleTheme} className="row">
-            <span className="flex-1 font-medium">Light mode</span>
-            <span aria-hidden="true" className={`w-12 h-7 rounded-full p-1 transition-colors ${theme === 'light' ? 'bg-green-600' : 'bg-muted/40'}`}>
-              <span className={`block w-5 h-5 rounded-full bg-white transition-transform ${theme === 'light' ? 'translate-x-5' : ''}`} />
+          <button role="switch" aria-checked={theme === 'dark'} onClick={toggleTheme} className="row">
+            <span className="flex-1 font-medium">Dark mode</span>
+            <span aria-hidden="true" className={`w-12 h-7 rounded-full p-1 transition-colors ${theme === 'dark' ? 'bg-green-600' : 'bg-muted/40'}`}>
+              <span className={`block w-5 h-5 rounded-full bg-white transition-transform ${theme === 'dark' ? 'translate-x-5' : ''}`} />
             </span>
           </button>
         </div>

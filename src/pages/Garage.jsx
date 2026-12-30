@@ -5,7 +5,7 @@ import { useTable } from '../hooks/useTable'
 import { useBikePeople } from '../hooks/useBikePeople'
 import SosButton from '../components/SosButton.jsx'
 import { AppBar } from '../components/Header.jsx'
-import Wordmark from '../components/Wordmark.jsx'
+import Logo from '../components/Logo.jsx'
 import Sheet from '../components/Sheet.jsx'
 import BikeDash from '../components/BikeDash.jsx'
 import BikeInvites from '../components/BikeInvites.jsx'
@@ -69,7 +69,7 @@ export default function Garage() {
   return (
     <>
       <AppBar flush>
-        <div className="flex-1"><Wordmark /></div>
+        <div className="flex-1"><Logo size={44} /></div>
         <SosButton />
       </AppBar>
 

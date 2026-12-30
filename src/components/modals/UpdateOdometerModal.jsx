@@ -35,7 +35,7 @@ export default function UpdateOdometerModal({ bike, onClose, onSave }) {
             ? 'The number shown now includes GPS distance, so it is an estimate. Your reading replaces it.'
             : 'This replaces the number shown now. Your fuel logs and mileage are not changed.'}
         </p>
-        {confirmed && warning && <p role="alert" className="text-sm text-link">{warning}</p>}
+        {confirmed && warning && <p role="alert" className="text-sm text-warn">{warning}</p>}
         {error && <p role="alert" className="text-sm text-alert">{error}</p>}
         <button className="btn-primary" disabled={busy}>{busy ? 'Saving…' : confirmed && warning ? 'Save anyway' : 'Save reading'}</button>
       </form>

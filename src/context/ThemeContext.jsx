@@ -2,12 +2,12 @@ import { createContext, useContext, useEffect, useState } from 'react'
 import StatusBarStyle from '../components/StatusBarStyle.jsx'
 
 const ThemeContext = createContext(null)
-const KEY = 'know-my-bike-look'
+const KEY = 'know-my-bike-mode'
 
 export function ThemeProvider({ children }) {
-  // Black unless the rider chose light. The key changed with the black look,
-  // so an older setting saved by default doesn't hide it.
-  const [theme, setTheme] = useState(() => (localStorage.getItem(KEY) === 'light' ? 'light' : 'dark'))
+  // White and yellow unless the rider chose dark. Older versions saved their
+  // default under another key, which is ignored so it can't hide this look.
+  const [theme, setTheme] = useState(() => (localStorage.getItem(KEY) === 'dark' ? 'dark' : 'light'))
 
   useEffect(() => {
     const root = document.documentElement

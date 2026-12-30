@@ -92,7 +92,7 @@ function validity(expiry) {
   const left = daysUntil(expiry)
   if (left == null) return {}
   if (left < 0) return { text: `Expired ${formatDay(expiry)}`, tone: 'text-alert font-medium' }
-  if (left <= 30) return { text: left === 0 ? 'Expires today' : `Expires in ${left} day${left === 1 ? '' : 's'}`, tone: 'text-link font-medium' }
+  if (left <= 30) return { text: left === 0 ? 'Expires today' : `Expires in ${left} day${left === 1 ? '' : 's'}`, tone: 'text-warn font-medium' }
   return { text: `Valid until ${formatDay(expiry)}`, tone: 'text-muted' }
 }
 

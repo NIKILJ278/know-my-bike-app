@@ -4,11 +4,13 @@ import { Capacitor } from '@capacitor/core'
 import { StatusBar, Style } from '@capacitor/status-bar'
 import { isIOSApp } from '../lib/platform'
 
-// These have no black bar at the top, so they follow the light/dark setting.
+// These have no yellow bar at the top.
 const PLAIN = ['/login', '/signup', '/forgot-password', '/onboarding']
 
-const BLACK = '#000000' // --bar in styles/index.css
-const LIGHT = '#F0F0F1' // --ground
+// --bar and --ground in styles/index.css
+const YELLOW = '#FFA700'
+const WHITE = '#FFFFFF'
+const BLACK = '#000000'
 
 /**
  * iPhone draws the clock and battery on top of the app, coloured for the
@@ -17,8 +19,8 @@ const LIGHT = '#F0F0F1' // --ground
  */
 export default function StatusBarStyle({ theme }) {
   const { pathname } = useLocation()
-  const dark = theme === 'dark' || !PLAIN.includes(pathname)
-  const color = dark ? BLACK : LIGHT
+  const dark = theme === 'dark'
+  const color = dark ? BLACK : PLAIN.includes(pathname) ? WHITE : YELLOW
 
   useEffect(() => {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color)

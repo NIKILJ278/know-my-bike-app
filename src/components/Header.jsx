@@ -13,7 +13,7 @@ export function AppBar({ children, below, flush = false }) {
       <div className="h-14 flex items-center gap-3 px-4">{children}</div>
       {below}
       {!online && (
-        <p role="status" className="bg-accent text-onaccent text-sm font-medium text-center py-1.5 px-4">You're offline. This is your last saved data.</p>
+        <p role="status" className="bg-fg text-ground text-sm font-medium text-center py-1.5 px-4">You're offline. This is your last saved data.</p>
       )}
     </header>
   )
@@ -25,7 +25,7 @@ export function TabHeader({ title, subtitle, below, children }) {
     <AppBar below={below} flush={!!below}>
       <div className="flex-1 min-w-0">
         <h1 className="text-2xl leading-none font-display font-semibold truncate">{title}</h1>
-        {subtitle && <p className="text-barfg/75 text-sm leading-tight mt-0.5 truncate">{subtitle}</p>}
+        {subtitle && <p className="text-barfg/80 text-sm leading-tight mt-0.5 truncate">{subtitle}</p>}
       </div>
       {children}
     </AppBar>
