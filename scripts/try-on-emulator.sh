@@ -45,11 +45,12 @@ P
 "$adb" shell cmd uimode night no
 "$adb" shell am start -W -n com.knowmybike.app/.MainActivity
 shot 1-login 20
-"$adb" shell input tap 540 1150 # an input field, to bring up the keyboard
-shot 2-keyboard 6
-"$adb" shell input keyevent KEYCODE_BACK; sleep 2
 tap 'Create an account'
-shot 3-signup 4
+shot 2-signup 4
+tap 'Confirm password' # the lowest field, which the keyboard would cover
+shot 3-keyboard 6
+"$adb" shell dumpsys input_method | grep -m1 mInputShown
+"$adb" shell input keyevent KEYCODE_BACK; sleep 2
 tap 'privacy policy'
 shot 4-privacy 4
 "$adb" shell input keyevent KEYCODE_BACK
