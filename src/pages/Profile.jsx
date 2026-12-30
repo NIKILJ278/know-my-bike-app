@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useBikes } from '../context/BikeContext'
 import { useUserReport } from '../hooks/useUserReport'
+import { useSafety } from '../context/SafetyContext'
 import ThemeToggle from '../components/ThemeToggle.jsx'
 import { formatINR, formatDate, daysUntil } from '../lib/format'
 import { formatOdometer } from '../lib/odometer'
@@ -15,6 +17,7 @@ export default function Profile() {
   // The report covers the rider's own bikes; shared ones are only listed.
   const bikes = useMemo(() => allBikes.filter((b) => b.owner_id === user?.id), [allBikes, user?.id])
   const sharedBikes = allBikes.filter((b) => b.owner_id !== user?.id)
+  const { settings: safety } = useSafety()
   const bikeIds = useMemo(() => bikes.map((b) => b.id), [bikes])
   const { fuel, expenses, trips, documents, reminders, loading, failed, refresh } = useUserReport(bikeIds)
 
@@ -244,6 +247,19 @@ export default function Profile() {
         </div>
         <p className="text-xs text-ink/40 dark:text-white/40 mt-3">Share either of these so a rider can add you to a Ride or share their bike with you.</p>
       </div>
+
+      {/* SOS setup */}
+      <Link to="/safety" className="card p-5 mb-4 flex items-center justify-between gap-3 tap">
+        <div className="min-w-0">
+          <p className="font-display font-bold">SOS and crash detection</p>
+          <p className="text-sm text-ink/50 dark:text-white/50">
+            {safety?.contacts.length
+              ? `${safety.contacts.length} emergency contact${safety.contacts.length === 1 ? '' : 's'}`
+              : 'Not set up. Add an emergency contact.'}
+          </p>
+        </div>
+        <span className="text-sm font-semibold text-amber-dark dark:text-amber shrink-0">{safety?.contacts.length ? 'Open' : 'Set up'}</span>
+      </Link>
 
       {/* Quick stat tiles */}
       <div className="grid grid-cols-2 gap-3 mb-4">

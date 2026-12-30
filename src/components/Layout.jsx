@@ -2,6 +2,7 @@ import { Outlet } from 'react-router-dom'
 import { useEffect, useRef } from 'react'
 import BottomNav from './BottomNav.jsx'
 import { useAuth } from '../context/AuthContext'
+import SosButton from './SosButton.jsx'
 import { useBikes } from '../context/BikeContext'
 import { useUserReport } from '../hooks/useUserReport'
 import { useOnlineStatus } from '../hooks/useOnlineStatus'
@@ -37,6 +38,7 @@ export default function Layout() {
           </div>
         )}
         <Outlet />
+        <SosButton />
         <BottomNav />
       </div>
     </div>

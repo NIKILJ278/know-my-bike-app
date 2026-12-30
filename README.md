@@ -29,6 +29,11 @@ inside the folder and choosing "Open in Terminal".
   expired), and a per-bike summary, all pulled live from every bike you own.
 - **Ask AI**: chat assistant for maintenance, mileage and mod questions,
   aware of your active bike.
+- **SOS and crash detection**: one tap (or a detected crash, after a 30-second
+  cancel alarm) texts the rider's location to their emergency contacts, with no
+  mobile data needed. The Android code is our own plugin in
+  `plugins/ride-safety`. Publishing on Google Play needs the SMS permission
+  declaration, under "Physical safety/emergency alerts to send SMS".
 - **Realtime**: every table syncs live across tabs/devices via Supabase
   Realtime — no refresh needed.
 - **Dark / light mode** toggle, persisted per device.

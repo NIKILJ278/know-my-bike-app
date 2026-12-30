@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { useAutoCrashDetection } from '../context/SafetyContext'
 import { useRide } from '../hooks/useRides'
 import { useLiveRide } from '../context/LiveRideContext'
 import { useRidePositions } from '../hooks/useRidePositions'
@@ -82,6 +83,8 @@ function Room({ id }) {
       }
     })
   }, [positions, members, stops, now, user?.id, sharingHere, live.behind])
+
+  useAutoCrashDetection(ride?.status === 'active' && hasJoined)
 
   const [showInvite, setShowInvite] = useState(false)
   const [showAddStop, setShowAddStop] = useState(false)
@@ -177,7 +180,7 @@ function Room({ id }) {
   }
 
   return (
-    <div className="px-6 pt-14 pb-32">
+    <div className="px-6 pt-14 pb-52">
       <div className="flex items-start justify-between mb-2">
         <button onClick={() => navigate('/rides')} className="text-sm font-semibold text-ink/50 dark:text-white/50 flex items-center gap-1">
           <BackIcon /> Rides

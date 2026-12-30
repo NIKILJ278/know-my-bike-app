@@ -4,8 +4,8 @@ dist
 .DS_Store
 
 # Capacitor native projects (generated locally by `npx cap add android`)
-android/
-ios/
+/android/
+/ios/
 
 # Build outputs
 *.apk
@@ -18,3 +18,5 @@ local.properties
 
 # Supabase CLI state (names your project and database host)
 supabase/.temp/
+# Built by Gradle inside our own plugins
+plugins/*/android/build/

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useBikes } from '../context/BikeContext'
 import { useTable } from '../hooks/useTable'
+import { SosHeaderButton } from '../components/SosButton.jsx'
 import ThemeToggle from '../components/ThemeToggle.jsx'
 import Sheet from '../components/Sheet.jsx'
 import BikeHeroCard from '../components/BikeHeroCard.jsx'
@@ -131,6 +132,7 @@ export default function Garage() {
           <p className="text-ink/50 dark:text-white/50">Ride safe today.</p>
         </div>
         <div className="flex items-center gap-2">
+          <SosHeaderButton />
           <ThemeToggle />
           <Link to="/profile" className="tap w-11 h-11 rounded-full bg-ink dark:bg-white text-white dark:text-ink flex items-center justify-center font-bold">
             {displayName[0]?.toUpperCase()}

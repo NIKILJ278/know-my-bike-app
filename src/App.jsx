@@ -13,6 +13,8 @@ import Profile from './pages/Profile.jsx'
 import Rides from './pages/Rides.jsx'
 import RideRoom from './pages/RideRoom.jsx'
 import Speedometer from './pages/Speedometer.jsx'
+import Safety from './pages/Safety.jsx'
+import SosOverlay from './components/SosOverlay.jsx'
 import GlobalRingOverlay from './components/GlobalRingOverlay.jsx'
 import LiveRideAlerts from './components/LiveRideAlerts.jsx'
 import Wordmark from './components/Wordmark.jsx'
@@ -60,6 +62,7 @@ export default function App() {
   return (
     <>
     <LiveRideAlerts />
+    {user && <SosOverlay />}
     <Routes>
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
       <Route path="/signup" element={user ? <Navigate to="/" replace /> : <Signup />} />
@@ -86,6 +89,7 @@ export default function App() {
         <Route path="rides/:id" element={<RideRoom />} />
         <Route path="ask-ai" element={<AskAI />} />
         <Route path="profile" element={<Profile />} />
+        <Route path="safety" element={<Safety />} />
       </Route>
       <Route
         path="/speedometer"
