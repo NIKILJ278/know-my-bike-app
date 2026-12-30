@@ -1,10 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
-import { supabase, sharedChannel } from '../lib/supabaseClient'
+import { supabase } from '../lib/supabaseClient'
 
 const REPEAT_MS = 30000
 const REPEAT_FOR_MS = 10 * 60000
+
+// Topics still shutting down. Every phone in a ride uses the same topic name,
+// so a new channel has to wait for the old one to close.
+const closing = new Map()
 
 /** The rides this rider has joined and that are under way. */
 function useActiveRideIds(userId) {
@@ -33,18 +37,30 @@ function useActiveRideIds(userId) {
 /**
  * Tells the rider's group about an SOS, and collects theirs. Needs internet on
  * both phones, so it is an extra on top of the text messages.
+ *
+ * It carries a location and phone number, so the channel is private: the
+ * database only lets in riders who joined the ride (see the realtime.messages
+ * policies in supabase/migrations). Without those policies it stays closed.
  */
 export function useRideSos({ user, riderName, phone, state, enabled }) {
   const rideIds = useActiveRideIds(user?.id)
   const channels = useRef([])
+  const [connected, setConnected] = useState(() => new Set())
   const [alerts, setAlerts] = useState([])
   const closed = useRef(new Set())
 
   const key = rideIds.join(',')
   useEffect(() => {
     if (!user || !key) return
-    const list = key.split(',').map((rideId) => {
-      const channel = sharedChannel(`ride-sos:${rideId}`, { config: { broadcast: { self: false } } })
+    let active = true
+    const opened = []
+    const open = async (rideId) => {
+      const topic = `ride-sos:${rideId}`
+      await closing.get(topic)
+      // Private channels are checked against the signed-in rider.
+      await supabase.realtime.setAuth()
+      if (!active) return
+      const channel = supabase.channel(topic, { config: { private: true, broadcast: { self: false } } })
       channel.on('broadcast', { event: 'sos' }, ({ payload }) => {
         if (!payload?.id || payload.from === user.id || closed.current.has(payload.id)) return
         setAlerts((prev) => {
@@ -55,11 +71,31 @@ export function useRideSos({ user, riderName, phone, state, enabled }) {
       channel.on('broadcast', { event: 'safe' }, ({ payload }) => {
         setAlerts((prev) => prev.map((a) => (a.id === payload?.id && a.from === payload.from ? { ...a, safe: true } : a)))
       })
-      channel.subscribe()
-      return channel
-    })
-    channels.current = list
-    return () => { list.forEach((c) => supabase.removeChannel(c)); channels.current = [] }
+      channel.subscribe((status) => {
+        if (!active) return
+        setConnected((prev) => {
+          const next = new Set(prev)
+          if (status === 'SUBSCRIBED') next.add(rideId)
+          else next.delete(rideId)
+          return next
+        })
+      })
+      opened.push(channel)
+      channels.current = opened
+    }
+    key.split(',').forEach((rideId) => open(rideId).catch(() => {}))
+    return () => {
+      active = false
+      channels.current = []
+      setConnected(new Set())
+      opened.forEach((channel) => {
+        const topic = channel.topic.replace(/^realtime:/, '')
+        const done = supabase.removeChannel(channel).catch(() => {}).then(() => {
+          if (closing.get(topic) === done) closing.delete(topic)
+        })
+        closing.set(topic, done)
+      })
+    }
   }, [user?.id, key]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Send mine. Repeated for a while because a broadcast only reaches phones
@@ -78,6 +114,7 @@ export function useRideSos({ user, riderName, phone, state, enabled }) {
   useEffect(() => { if (raised) setRaisedId(state.sosId) }, [raised, state.sosId])
 
   const located = Boolean(state.location)
+  const reachable = connected.size
   useEffect(() => {
     if (!raisedId || state.safeSent) return
     const started = Date.now()
@@ -92,7 +129,7 @@ export function useRideSos({ user, riderName, phone, state, enabled }) {
       else send()
     }, REPEAT_MS)
     return () => clearInterval(timer)
-  }, [raisedId, located, state.safeSent])
+  }, [raisedId, located, reachable, state.safeSent])
 
   useEffect(() => {
     if (!state.safeSent || !raisedId) return
@@ -105,7 +142,7 @@ export function useRideSos({ user, riderName, phone, state, enabled }) {
     setAlerts((prev) => prev.filter((a) => a.id !== id))
   }
 
-  return { alerts, closeAlert, rideCount: rideIds.length }
+  return { alerts, closeAlert, rideCount: reachable }
 }
 
 async function notify(alert) {
