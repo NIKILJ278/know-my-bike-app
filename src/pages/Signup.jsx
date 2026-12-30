@@ -2,6 +2,7 @@ import Wordmark from '../components/Wordmark.jsx'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { MIN_PASSWORD, passwordProblem } from '../lib/password'
 import { MailIcon } from '../components/icons/Icon.jsx'
 
 export default function Signup() {
@@ -27,8 +28,8 @@ export default function Signup() {
   const submit = async (e) => {
     e.preventDefault()
     setError('')
-    if (password.length < 6) return setError('Password must be at least 6 characters.')
-    if (password !== confirm) return setError('Passwords do not match.')
+    const problem = passwordProblem(password, confirm)
+    if (problem) return setError(problem)
     setBusy(true)
     const { error, data } = await signUpWithEmail({ email, password, username })
     setBusy(false)
@@ -58,7 +59,7 @@ export default function Signup() {
         <form onSubmit={submit} className="flex flex-col gap-4">
           <input className="input" type="text" placeholder="Username" value={username} onChange={(e) => setUsername(e.target.value)} required />
           <input className="input" type="email" placeholder="Email address" value={email} onChange={(e) => setEmail(e.target.value)} required />
-          <input className="input" type="password" placeholder="Password (min 6 characters)" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <input className="input" type="password" placeholder={`Password (min ${MIN_PASSWORD} characters)`} value={password} onChange={(e) => setPassword(e.target.value)} required />
           <input className="input" type="password" placeholder="Confirm password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
 
           {error && <p className="text-sm text-red-500">{error}</p>}

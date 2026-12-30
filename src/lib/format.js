@@ -3,15 +3,21 @@ export function formatINR(n) {
   return '₹' + num.toLocaleString('en-IN', { maximumFractionDigits: 0 })
 }
 
+// "2027-01-05" on its own means that day here, but new Date() reads it as UTC.
+export function parseDate(value) {
+  const day = /^(\d{4})-(\d\d)-(\d\d)$/.exec(value)
+  return day ? new Date(day[1], day[2] - 1, day[3]) : new Date(value)
+}
+
 export function formatDate(iso) {
   if (!iso) return ''
-  const d = new Date(iso)
+  const d = parseDate(iso)
   return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`
 }
 
 export function daysUntil(iso) {
   if (!iso) return null
-  const diff = new Date(iso).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)
+  const diff = parseDate(iso).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)
   return Math.round(diff / 86400000)
 }
 

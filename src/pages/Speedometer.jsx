@@ -48,7 +48,9 @@ export default function Speedometer() {
         setError('')
       },
       (err) => { if (!cancelled) setError(err.message || 'Lost GPS signal.') }
-    ).then((stop) => { stopRef.current = stop })
+    )
+      .then((stop) => { if (cancelled) stop(); else stopRef.current = stop }) // left before GPS started
+      .catch(() => { if (!cancelled) setError('Location is off or not allowed.') })
 
     return () => { cancelled = true; stopRef.current?.(); setTracking(false) }
   }, [])
@@ -100,7 +102,9 @@ export default function Speedometer() {
   const enableCompass = async () => {
     const allowed = await requestHeadingPermission()
     setHeadingBlocked(!allowed)
-    if (allowed) stopHeadingRef.current = watchHeading((deg) => setHeading(deg))
+    if (!allowed) return
+    stopHeadingRef.current?.()
+    stopHeadingRef.current = watchHeading((deg) => setHeading(deg))
   }
 
   const resetMax = () => setMaxSpeed(0)

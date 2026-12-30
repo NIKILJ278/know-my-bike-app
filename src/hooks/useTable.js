@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase, freshChannel } from '../lib/supabaseClient'
 
 const cacheKey = (table, bikeId) => `kmb-cache:${table}:${bikeId}`
@@ -33,7 +33,17 @@ export function useTable(table, bikeId, orderBy = { column: 'created_at', ascend
   const [loading, setLoading] = useState(true)
   const [offline, setOffline] = useState(false)
 
+  // Switching bikes must not leave the last bike's rows on screen.
+  const [shownBike, setShownBike] = useState(bikeId)
+  if (shownBike !== bikeId) {
+    setShownBike(bikeId)
+    setRows(bikeId ? readCache(table, bikeId) || [] : [])
+    setLoading(true)
+  }
+  const latest = useRef(0) // only the newest request may change what's shown
+
   const refresh = useCallback(async () => {
+    const request = ++latest.current
     if (!bikeId) { setRows([]); setLoading(false); return }
     try {
       const { data, error } = await supabase
@@ -42,6 +52,7 @@ export function useTable(table, bikeId, orderBy = { column: 'created_at', ascend
         .eq('bike_id', bikeId)
         .order(orderBy.column, { ascending: orderBy.ascending })
         .order('created_at', { ascending: orderBy.ascending })
+      if (request !== latest.current) return
       if (!error) {
         setRows(data || [])
         writeCache(table, bikeId, data || [])
@@ -52,6 +63,7 @@ export function useTable(table, bikeId, orderBy = { column: 'created_at', ascend
         setOffline(true)
       }
     } catch {
+      if (request !== latest.current) return
       // No network at all — keep showing whatever was last cached rather
       // than clearing the screen.
       setOffline(true)
@@ -60,7 +72,10 @@ export function useTable(table, bikeId, orderBy = { column: 'created_at', ascend
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [table, bikeId])
 
-  useEffect(() => { refresh() }, [refresh])
+  useEffect(() => {
+    refresh()
+    return () => { latest.current += 1 }
+  }, [refresh])
 
   useEffect(() => {
     if (!bikeId) return

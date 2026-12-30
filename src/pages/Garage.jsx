@@ -11,7 +11,7 @@ import LogExpenseModal from '../components/modals/LogExpenseModal.jsx'
 import LogTripModal from '../components/modals/LogTripModal.jsx'
 import AddReminderModal from '../components/modals/AddReminderModal.jsx'
 import AddBikeModal from '../components/modals/AddBikeModal.jsx'
-import { formatINR, formatDate } from '../lib/format'
+import { formatINR, formatDate, daysUntil } from '../lib/format'
 import { visualFor, barColorFor } from '../lib/categoryVisual'
 import { WrenchIcon } from '../components/icons/Icon.jsx'
 import { BarTrend, LineTrend, DonutBreakdown } from '../components/charts/TrendCharts.jsx'
@@ -85,7 +85,23 @@ export default function Garage() {
     return items.sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 5)
   }, [fuel.rows, expenses.rows])
 
+  const pendingReminders = reminders.rows.filter((r) => !r.done)
+  const isDue = (r) => (r.due_km ? Number(activeBike.odometer_km) >= Number(r.due_km) : r.due_date ? daysUntil(r.due_date) <= 0 : false)
+  const [reminderError, setReminderError] = useState('')
+  const [budgetError, setBudgetError] = useState('')
+
   if (!activeBike) return null
+
+  const finishReminder = async (id) => {
+    const { error } = await reminders.update(id, { done: true })
+    setReminderError(error ? 'Could not update that reminder. Check your connection and try again.' : '')
+  }
+
+  const saveBudget = async (monthly_budget) => {
+    const { error } = await updateBike(activeBike.id, { monthly_budget })
+    if (error) return setBudgetError('Could not save the budget. Check your connection and try again.')
+    closeModal()
+  }
 
   const closeModal = () => setModal(null)
 
@@ -135,7 +151,7 @@ export default function Garage() {
 
       <div className="grid grid-cols-2 gap-3 mb-4">
         <button
-          onClick={() => { setBudgetInput(budget ? String(budget) : ''); setModal('budget') }}
+          onClick={() => { setBudgetInput(budget ? String(budget) : ''); setBudgetError(''); setModal('budget') }}
           className="card p-4 text-left tap"
         >
           <p className="text-xs font-semibold text-ink/50 dark:text-white/50 tracking-wide">SPEND · THIS MONTH</p>
@@ -191,19 +207,22 @@ export default function Garage() {
         <QuickAction label="Reminder" onClick={() => setModal('reminder')} icon={<ReminderIcon />} />
       </div>
 
-      {reminders.rows.length > 0 && (
+      {pendingReminders.length > 0 && (
         <section className="mb-8">
           <h3 className="font-display font-bold text-lg mb-3">Upcoming service</h3>
+          {reminderError && <p role="alert" className="text-sm text-red-500 mb-2">{reminderError}</p>}
           <div className="flex flex-col gap-2">
-            {reminders.rows.map((r) => (
+            {pendingReminders.map((r) => (
               <div key={r.id} className="card px-4 py-3.5 flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-pastel-blue flex items-center justify-center shrink-0"><WrenchIcon size={17} className="text-blue-700" /></div>
-                <div>
+                <div className="flex-1 min-w-0">
                   <p className="font-semibold">{r.title}</p>
                   <p className="text-sm text-ink/50 dark:text-white/50">
+                    {isDue(r) && <span className="font-semibold text-red-500">Due now · </span>}
                     {r.due_km ? `Due at ${Number(r.due_km).toLocaleString('en-IN')} km` : r.due_date ? `By ${formatDate(r.due_date)}` : ''}
                   </p>
                 </div>
+                <button onClick={() => finishReminder(r.id)} aria-label={`Mark ${r.title} done`} className="tap text-sm font-semibold text-amber-dark dark:text-amber shrink-0">Done</button>
               </div>
             ))}
           </div>
@@ -253,17 +272,18 @@ export default function Garage() {
       {modal === 'budget' && (
         <Sheet title="Monthly budget" subtitle={`For ${activeBike.name}`} onClose={closeModal}>
           <form
-            onSubmit={(e) => { e.preventDefault(); updateBike(activeBike.id, { monthly_budget: Number(budgetInput) || null }); closeModal() }}
+            onSubmit={(e) => { e.preventDefault(); saveBudget(Number(budgetInput) || null) }}
             className="flex flex-col gap-4"
           >
             <input
-              className="input" type="number" inputMode="numeric" placeholder="e.g. 3000"
+              className="input" type="number" min="0" inputMode="numeric" placeholder="Amount in ₹"
               value={budgetInput} onChange={(e) => setBudgetInput(e.target.value)} autoFocus
             />
             <p className="text-xs text-ink/40 dark:text-white/40 -mt-2">We'll show a progress bar on the dashboard and warn you when you go over.</p>
+            {budgetError && <p role="alert" className="text-sm text-red-500">{budgetError}</p>}
             <button className="btn-primary">Save Budget</button>
             {budget != null && (
-              <button type="button" onClick={() => { updateBike(activeBike.id, { monthly_budget: null }); closeModal() }} className="text-sm text-red-500 font-semibold">
+              <button type="button" onClick={() => saveBudget(null)} className="text-sm text-red-500 font-semibold">
                 Remove budget
               </button>
             )}

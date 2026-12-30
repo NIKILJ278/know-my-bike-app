@@ -3,6 +3,8 @@ import { Capacitor } from '@capacitor/core'
 import { App as CapacitorApp } from '@capacitor/app'
 import { Browser } from '@capacitor/browser'
 import { supabase } from '../lib/supabaseClient'
+import { claimLocalData, clearLocalData } from '../lib/localData'
+import { cancelScheduledNotifications } from '../lib/notifications'
 
 const AuthContext = createContext(null)
 
@@ -18,10 +20,14 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
+      if (data.session) claimLocalData(data.session.user.id)
       setSession(data.session)
       setLoading(false)
     })
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, sess) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, sess) => {
+      // Before the new state renders, so nobody sees the last account's data.
+      if (event === 'SIGNED_OUT') { clearLocalData(); cancelScheduledNotifications() }
+      else if (sess && claimLocalData(sess.user.id)) cancelScheduledNotifications()
       setSession(sess)
     })
     return () => sub.subscription.unsubscribe()
@@ -39,7 +45,7 @@ export function AuthProvider({ children }) {
     const params = new URLSearchParams(hash || window.location.search)
     const description = params.get('error_description') || params.get('error')
     if (description) {
-      setAuthError(decodeURIComponent(description.replace(/\+/g, ' ')))
+      setAuthError(description)
       window.history.replaceState({}, document.title, window.location.pathname)
     }
   }, [])
@@ -53,14 +59,16 @@ export function AuthProvider({ children }) {
     const sub = CapacitorApp.addListener('appUrlOpen', async ({ url }) => {
       if (!url.startsWith(NATIVE_REDIRECT_URL)) return
       await Browser.close().catch(() => {})
-      const query = url.includes('?') ? url.split('?')[1] : (url.split('#')[1] || '')
+      const query = (url.includes('?') ? url.split('?')[1] : (url.split('#')[1] || '')).split('#')[0]
       const params = new URLSearchParams(query)
       const description = params.get('error_description') || params.get('error')
       if (description) {
-        setAuthError(decodeURIComponent(description.replace(/\+/g, ' ')))
+        setAuthError(description)
         return
       }
-      const { data, error } = await supabase.auth.exchangeCodeForSession(url)
+      const code = params.get('code')
+      if (!code) return
+      const { data, error } = await supabase.auth.exchangeCodeForSession(code)
       if (error) setAuthError(error.message)
       else if (data?.session) setSession(data.session)
     })
@@ -132,6 +140,8 @@ export function AuthProvider({ children }) {
   // Step 3: once verified, the user has a temporary session — set the new password.
   const updatePassword = async (newPassword) => {
     const { data, error } = await supabase.auth.updateUser({ password: newPassword })
+    // Whoever knew the old password is signed out everywhere else.
+    if (!error) await supabase.auth.signOut({ scope: 'others' })
     return { data, error }
   }
 

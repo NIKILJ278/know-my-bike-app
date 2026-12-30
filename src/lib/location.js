@@ -176,12 +176,11 @@ export function watchHeading(onUpdate) {
     if (heading != null) onUpdate(((heading % 360) + 360) % 360)
   }
 
-  window.addEventListener('deviceorientationabsolute', handler, true)
-  window.addEventListener('deviceorientation', handler, true)
-  return () => {
-    window.removeEventListener('deviceorientationabsolute', handler, true)
-    window.removeEventListener('deviceorientation', handler, true)
-  }
+  // Where both exist, the plain event is measured from wherever the phone
+  // was pointing at the start, so it must not be mixed with real north.
+  const event = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation'
+  window.addEventListener(event, handler, true)
+  return () => window.removeEventListener(event, handler, true)
 }
 
 /**

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Sheet from '../Sheet.jsx'
-import { supabase } from '../../lib/supabaseClient'
 import { useAuth } from '../../context/AuthContext'
+import { removeVaultFiles, uploadVaultFile } from '../../lib/files'
 import { pickPhoto } from '../../lib/pickPhoto'
 
 export const DOC_TYPES = ['Insurance', 'RC', 'PUC', 'License', 'Other']
@@ -23,8 +23,8 @@ export default function AddDocumentModal({ bikeName, onClose, onSave }) {
       const f = await pickPhoto()
       setFile(f)
       setPreview(URL.createObjectURL(f))
-    } catch {
-      // user cancelled the picker — nothing to do
+    } catch (err) {
+      if (err.code === 'unreadable-photo') setError(err.message) // otherwise the rider just cancelled
     }
   }
 
@@ -36,22 +36,7 @@ export default function AddDocumentModal({ bikeName, onClose, onSave }) {
     try {
       if (file) {
         setUploadPct(10)
-        const ext = file.name.split('.').pop() || 'jpg'
-        const path = `${user.id}/${type.toLowerCase()}-${Date.now()}.${ext}`
-        const { error: upErr } = await supabase.storage.from('vault-files').upload(path, file, {
-          cacheControl: '3600',
-          upsert: false,
-          contentType: file.type,
-        })
-        if (upErr) throw upErr
-        setUploadPct(80)
-        // vault-files is a private bucket — sign a long-lived URL so the
-        // document can still be viewed/shared from inside the app.
-        const { data: signed, error: signErr } = await supabase.storage
-          .from('vault-files')
-          .createSignedUrl(path, 60 * 60 * 24 * 365 * 5) // 5 years
-        if (signErr) throw signErr
-        file_url = signed?.signedUrl || null
+        file_url = await uploadVaultFile(user.id, file)
         setUploadPct(100)
       }
     } catch (err) {
@@ -61,7 +46,10 @@ export default function AddDocumentModal({ bikeName, onClose, onSave }) {
 
     const { error } = await onSave({ doc_type: type, doc_number: number, expiry_date: expiry || null, file_url })
     setBusy(false)
-    if (error) return setError(error.message)
+    if (error) {
+      if (file_url) removeVaultFiles([file_url]) // don't leave a photo behind that no document points to
+      return setError(error.message)
+    }
     onClose()
   }
 
@@ -101,7 +89,7 @@ export default function AddDocumentModal({ bikeName, onClose, onSave }) {
 
         <div>
           <label className="block text-sm font-medium text-ink/70 dark:text-white/70 mb-2">Document / policy number</label>
-          <input className="input" placeholder="POLI-88123" value={number} onChange={(e) => setNumber(e.target.value)} />
+          <input className="input" placeholder="As printed on the document" value={number} onChange={(e) => setNumber(e.target.value)} />
         </div>
         <div>
           <label className="block text-sm font-medium text-ink/70 dark:text-white/70 mb-2">Expiry date</label>

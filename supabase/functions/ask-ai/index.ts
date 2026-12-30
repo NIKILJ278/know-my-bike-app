@@ -6,8 +6,11 @@
 // browser) and answers bike-related questions, using the rider's active bike
 // as context for more relevant answers. Uses Google Gemini (free tier
 // available via https://aistudio.google.com/apikey).
+//
+// Only signed-in riders can use it, up to the hourly limit set in
+// take_ask_ai_turn() (see supabase/migrations).
 
-import { serve } from 'https://deno.land/std@0.224.0/http/server.ts'
+import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -15,12 +18,39 @@ const corsHeaders = {
 }
 
 const GEMINI_MODEL = 'gemini-2.5-flash'
+const MAX_QUESTION = 1000
 
-serve(async (req) => {
+const reply = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+
+// Bike details end up in the AI's instructions, so keep them to one short line.
+const oneLine = (value: unknown) => String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, 80)
+
+Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+  if (req.method !== 'POST') return reply(405, { error: 'Method not allowed.' })
 
   try {
-    const { question, bike } = await req.json()
+    // The app's public key also passes Supabase's own token check, so look
+    // up the actual rider.
+    const authorization = req.headers.get('Authorization') || ''
+    const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
+      global: { headers: { Authorization: authorization } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    })
+    const { data: auth } = await supabase.auth.getUser(authorization.replace(/^Bearer\s+/i, ''))
+    if (!auth?.user) return reply(401, { error: 'Please sign in again to use Ask AI.' })
+
+    const input = await req.json().catch(() => null)
+    const question = typeof input?.question === 'string' ? input.question.trim() : ''
+    const bike = input?.bike
+    if (!question) return reply(400, { error: 'Type a question first.' })
+    if (question.length > MAX_QUESTION) return reply(400, { error: `Please keep your question under ${MAX_QUESTION} characters.` })
+
+    const { data: allowed, error: limitError } = await supabase.rpc('take_ask_ai_turn')
+    if (limitError) throw limitError
+    if (!allowed) return reply(429, { error: "You've reached the hourly question limit. Please try again later." })
+
     const apiKey = Deno.env.get('GEMINI_API_KEY')
     if (!apiKey) throw new Error('GEMINI_API_KEY secret is not set on the Edge Function.')
 
@@ -32,14 +62,14 @@ Rules for reliability:
 - Be concrete: use real numbers, intervals, or steps (e.g. "every 3,000–5,000 km" not "regularly") wherever the topic has a commonly known figure.
 - If, after searching, you're still not confident about a specific number or fact, say so plainly ("this varies by model, check your owner's manual") instead of guessing or inventing a figure.
 - Keep the whole answer under ~220 words so it always finishes within budget — a short complete answer is better than a long unfinished one.
-${bike ? `The rider's active bike: ${bike.name} (${bike.make || 'unknown model'}), odometer ${bike.odometer_km || 0} km.` : ''}`
+${bike ? `The rider's active bike: ${oneLine(bike.name)} (${oneLine(bike.make) || 'unknown model'}), odometer ${Number(bike.odometer_km) || 0} km.` : ''}`
 
     const callGemini = () =>
       fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
         {
           method: 'POST',
-          headers: { 'content-type': 'application/json' },
+          headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
           body: JSON.stringify({
             system_instruction: { parts: [{ text: system }] },
             contents: [{ role: 'user', parts: [{ text: question }] }],
@@ -88,7 +118,7 @@ ${bike ? `The rider's active bike: ${bike.name} (${bike.make || 'unknown model'}
 
     const data = await resp.json()
     const candidate = data?.candidates?.[0]
-    let answer = candidate?.content?.parts?.map((p) => p.text || '').join('\n').trim()
+    let answer = candidate?.content?.parts?.map((p: { text?: string }) => p.text || '').join('\n').trim()
 
     if (!answer) {
       throw new Error('The AI service returned an empty response. Please try asking again.')
@@ -97,19 +127,16 @@ ${bike ? `The rider's active bike: ${bike.name} (${bike.make || 'unknown model'}
     // If the model got cut off mid-answer (hit the token limit before
     // finishing), trim to the last complete sentence so the rider never
     // sees a sentence or bullet point that stops dead mid-word.
-    let truncated = candidate?.finishReason === 'MAX_TOKENS'
+    const truncated = candidate?.finishReason === 'MAX_TOKENS'
     if (truncated) {
       const lastBreak = Math.max(answer.lastIndexOf('. '), answer.lastIndexOf('\n'))
       if (lastBreak > answer.length * 0.4) answer = answer.slice(0, lastBreak + 1).trim()
     }
 
-    return new Response(JSON.stringify({ answer, truncated }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    })
+    return reply(200, { answer, truncated })
   } catch (err) {
-    return new Response(JSON.stringify({ error: String(err.message || err) }), {
-      status: 400,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    })
+    // Details go to the function's log only; they can name internal services.
+    console.error('ask-ai failed:', err)
+    return reply(502, { error: 'The AI service is not available right now. Please try again in a minute.' })
   }
 })

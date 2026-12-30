@@ -17,7 +17,7 @@ const STATUS_TINT = {
 
 export default function Rides() {
   const { user } = useAuth()
-  const { rides, loading, startRide, deleteRide } = useRides()
+  const { rides, loading, error, refresh, startRide, deleteRide } = useRides()
   const navigate = useNavigate()
   const [showModal, setShowModal] = useState(false)
   const [name, setName] = useState('')
@@ -28,6 +28,7 @@ export default function Rides() {
   const [selected, setSelected] = useState(() => new Set())
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
 
   const submit = async (e) => {
     e.preventDefault()
@@ -39,7 +40,7 @@ export default function Rides() {
     else if (error) setFormError(error.message || 'Could not start the ride. Please try again.')
   }
 
-  const exitSelectMode = () => { setSelectMode(false); setSelected(new Set()) }
+  const exitSelectMode = () => { setDeleteError(''); setSelectMode(false); setSelected(new Set()) }
   const toggleSelected = (id) => {
     setSelected((prev) => {
       const next = new Set(prev)
@@ -50,10 +51,14 @@ export default function Rides() {
 
   const runDelete = async () => {
     setDeleting(true)
-    await Promise.all(Array.from(selected).map((id) => deleteRide(id)))
+    const ids = Array.from(selected)
+    const results = await Promise.all(ids.map((id) => deleteRide(id)))
+    const failed = ids.filter((_, i) => results[i].error)
     setDeleting(false)
     setConfirmOpen(false)
-    exitSelectMode()
+    if (!failed.length) return exitSelectMode()
+    setSelected(new Set(failed))
+    setDeleteError(`Could not delete ${failed.length} ride${failed.length > 1 ? 's' : ''}. Check your connection and try again.`)
   }
 
   return (
@@ -73,7 +78,14 @@ export default function Rides() {
         )}
       </div>
 
-      {!loading && rides.length === 0 && (
+      {deleteError && <p role="alert" className="text-sm text-red-500 mb-4">{deleteError}</p>}
+      {!loading && error && (
+        <p role="alert" className="text-sm text-red-500 mb-4">
+          Couldn't load your rides. <button onClick={refresh} className="font-semibold underline">Try again</button>
+        </p>
+      )}
+
+      {!loading && !error && rides.length === 0 && (
         <div className="flex flex-col items-center text-center py-16">
           <div className="w-20 h-20 rounded-full bg-surface-muted dark:bg-surface-darkmuted flex items-center justify-center mb-4"><BikeLogo size={34} className="text-ink/60 dark:text-white/60" /></div>
           <p className="font-bold text-lg mb-1">No rides yet</p>

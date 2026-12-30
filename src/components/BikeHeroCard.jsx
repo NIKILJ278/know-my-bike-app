@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
 import { useBikes } from '../context/BikeContext'
+import { removeBikePhotos, uploadBikePhoto } from '../lib/files'
 import { pickPhoto } from '../lib/pickPhoto'
 
 // Deterministic accent pair per bike, so different bikes in a garage don't
@@ -24,26 +24,26 @@ export default function BikeHeroCard({ bike }) {
   const { user } = useAuth()
   const { updateBike } = useBikes()
   const [uploading, setUploading] = useState(false)
+  const [photoError, setPhotoError] = useState('')
 
   const choosePhoto = async () => {
+    setPhotoError('')
     let file
     try {
       file = await pickPhoto()
-    } catch {
-      return // user cancelled
+    } catch (err) {
+      if (err.code === 'unreadable-photo') setPhotoError(err.message) // otherwise the rider just cancelled
+      return
     }
     setUploading(true)
     try {
-      const ext = file.name.split('.').pop() || 'jpg'
-      const path = `${user.id}/${Date.now()}.${ext}`
-      const { error: upErr } = await supabase.storage.from('bike-photos').upload(path, file, {
-        cacheControl: '3600', upsert: false, contentType: file.type,
-      })
-      if (upErr) throw upErr
-      const { data } = supabase.storage.from('bike-photos').getPublicUrl(path)
-      if (data?.publicUrl) await updateBike(bike.id, { photo_url: data.publicUrl })
+      const old = bike.photo_url
+      const photo_url = await uploadBikePhoto(user.id, file)
+      const { error } = await updateBike(bike.id, { photo_url })
+      await removeBikePhotos([error ? photo_url : old])
+      if (error) throw error
     } catch {
-      // silently ignore — worst case the fallback illustration stays up
+      setPhotoError('Photo not saved. Try again.')
     }
     setUploading(false)
   }
@@ -52,7 +52,7 @@ export default function BikeHeroCard({ bike }) {
     return (
       <div
         className="relative rounded-2xl overflow-hidden h-64 mb-6 flex flex-col justify-end p-5 text-white bg-cover bg-center"
-        style={{ backgroundImage: `linear-gradient(to top, rgba(0,0,0,0.75), rgba(0,0,0,0.05)), url(${bike.photo_url})` }}
+        style={{ backgroundImage: `linear-gradient(to top, rgba(0,0,0,0.75), rgba(0,0,0,0.05)), url(${JSON.stringify(bike.photo_url)})` }}
       >
         {bike.make && (
           <span className="absolute top-4 left-4 bg-white/90 text-ink text-xs font-semibold px-3 py-1 rounded-full">{bike.make.split(' ')[0]}</span>
@@ -60,6 +60,7 @@ export default function BikeHeroCard({ bike }) {
         <button onClick={choosePhoto} className="tap absolute top-4 right-4 bg-black/50 text-white text-xs font-semibold px-3 py-1.5 rounded-full">
           {uploading ? 'Uploading…' : 'Change photo'}
         </button>
+        {photoError && <PhotoError message={photoError} />}
         <CardBody bike={bike} light />
       </div>
     )
@@ -78,9 +79,14 @@ export default function BikeHeroCard({ bike }) {
       <button onClick={choosePhoto} className="tap absolute top-4 right-4 bg-white/12 backdrop-blur text-white text-xs font-semibold px-3 py-1.5 rounded-full border border-white/20 flex items-center gap-1.5">
         <CameraIcon /> {uploading ? 'Uploading…' : 'Add photo'}
       </button>
+      {photoError && <PhotoError message={photoError} />}
       <CardBody bike={bike} light accent={accent} />
     </div>
   )
+}
+
+function PhotoError({ message }) {
+  return <p role="status" className="absolute top-14 right-4 left-4 text-right text-xs font-semibold"><span className="bg-red-600 rounded-full px-3 py-1">{message}</span></p>
 }
 
 function CardBody({ bike, accent = '#F2A93B' }) {

@@ -16,12 +16,18 @@ const STATUS_LABEL = { invited: 'Invited', joined: 'Joined', declined: 'Declined
 
 export default function RideRoom() {
   const { id } = useParams()
+  return <Room key={id} id={id} /> // answering a call can switch straight from one ride to another
+}
+
+function Room({ id }) {
   const navigate = useNavigate()
   const location = useLocation()
   const { user, profile } = useAuth()
   const { ride, members, stops, myMembership, loading, error, inviteByPhoneOrCode, respondToInvite, addStop, removeStop, setStatus } = useRide(id)
   const username = profile?.username || user?.email?.split('@')[0] || 'Rider'
-  const call = useRideCall(id, user?.id, username)
+  const hasJoined = myMembership?.status === 'joined'
+  const call = useRideCall(hasJoined ? id : null, user?.id, username)
+  const [actionError, setActionError] = useState('')
 
   const [showInvite, setShowInvite] = useState(false)
   const [showAddStop, setShowAddStop] = useState(false)
@@ -29,12 +35,12 @@ export default function RideRoom() {
   const [removeConfirm, setRemoveConfirm] = useState(null)
 
   useEffect(() => {
-    if (location.state?.autoJoin) {
-      call.joinCall()
+    if (location.state?.autoJoin && !loading) {
+      if (hasJoined) call.joinCall()
       navigate(location.pathname, { replace: true, state: {} })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location.state?.autoJoin])
+  }, [location.state?.autoJoin, loading, hasJoined])
 
   if (loading) {
     return (
@@ -60,13 +66,25 @@ export default function RideRoom() {
   }
 
   const isHost = ride.host_id === user.id
-  const hasJoined = myMembership?.status === 'joined'
   const joinedMembers = members.filter((m) => m.status === 'joined')
 
   const handleMapClick = (lat, lng) => {
-    if (!hasJoined && !isHost) return
+    if (!hasJoined) return
     setPendingPin({ lat, lng })
     setShowAddStop(true)
+  }
+
+  const respond = async (accept) => {
+    const { error: respondError } = await respondToInvite(accept)
+    if (respondError) return setActionError('Could not send your answer. Check your connection and try again.')
+    setActionError('')
+    if (!accept) navigate('/rides', { replace: true })
+  }
+
+  const confirmRemoveStop = async () => {
+    const { error: removeError } = await removeStop(removeConfirm.id)
+    setActionError(removeError ? 'Could not remove that stop. Check your connection and try again.' : '')
+    setRemoveConfirm(null)
   }
 
   const handleNavigate = async () => {
@@ -98,11 +116,13 @@ export default function RideRoom() {
       <h1 className="text-2xl font-display font-extrabold mb-1">{ride.name}</h1>
       <p className="text-ink/50 dark:text-white/50 mb-6">{joinedMembers.length} rider{joinedMembers.length === 1 ? '' : 's'} joined</p>
 
+      {actionError && <p role="alert" className="text-sm text-red-500 mb-4">{actionError}</p>}
+
       {/* Members */}
       <section className="mb-6">
         <div className="flex items-center justify-between mb-3">
           <h3 className="font-display font-bold">Members</h3>
-          <button onClick={() => setShowInvite(true)} className="text-sm font-semibold text-amber-dark dark:text-amber">+ Invite</button>
+          {isHost && <button onClick={() => setShowInvite(true)} className="text-sm font-semibold text-amber-dark dark:text-amber">+ Invite</button>}
         </div>
         <div className="flex flex-col gap-2">
           {members.map((m) => {
@@ -127,8 +147,8 @@ export default function RideRoom() {
           <div className="card p-4 mt-3 flex items-center justify-between gap-3">
             <p className="text-sm font-semibold">You're invited to this ride</p>
             <div className="flex gap-2 shrink-0">
-              <button onClick={() => respondToInvite(false)} className="tap text-sm font-semibold text-ink/50 dark:text-white/50 px-3 py-1.5">Decline</button>
-              <button onClick={() => respondToInvite(true)} className="tap text-sm font-semibold bg-amber text-ink px-4 py-1.5 rounded-full">Accept</button>
+              <button onClick={() => respond(false)} className="tap text-sm font-semibold text-ink/50 dark:text-white/50 px-3 py-1.5">Decline</button>
+              <button onClick={() => respond(true)} className="tap text-sm font-semibold bg-amber text-ink px-4 py-1.5 rounded-full">Accept</button>
             </div>
           </div>
         )}
@@ -138,7 +158,7 @@ export default function RideRoom() {
       <section className="mb-6">
         <div className="flex items-center justify-between mb-3">
           <h3 className="font-display font-bold">Route</h3>
-          <button onClick={() => { setPendingPin(null); setShowAddStop(true) }} className="text-sm font-semibold text-amber-dark dark:text-amber">+ Add stop</button>
+          {hasJoined && <button onClick={() => { setPendingPin(null); setShowAddStop(true) }} className="text-sm font-semibold text-amber-dark dark:text-amber">+ Add stop</button>}
         </div>
         <RideMap stops={stops} onMapClick={handleMapClick} autoLocate />
         <p className="text-xs text-ink/40 dark:text-white/40 mt-2">Tap the map to drop a pin, search in Add Stop, or use the locate button to find yourself. Free OpenStreetMap — no account needed.</p>
@@ -158,9 +178,11 @@ export default function RideRoom() {
               <div key={s.id} className="flex items-center gap-3 py-2.5 border-b border-black/5 dark:border-white/10 last:border-0">
                 <span className="w-6 h-6 rounded-full bg-surface-muted dark:bg-surface-darkmuted flex items-center justify-center text-xs font-bold shrink-0">{i + 1}</span>
                 <p className="flex-1 text-sm font-medium truncate">{s.label}</p>
-                <button onClick={() => setRemoveConfirm(s)} aria-label="Remove stop" className="tap text-ink/30 dark:text-white/30 shrink-0">
-                  <TrashIcon />
-                </button>
+                {hasJoined && (
+                  <button onClick={() => setRemoveConfirm(s)} aria-label="Remove stop" className="tap text-ink/30 dark:text-white/30 shrink-0">
+                    <TrashIcon />
+                  </button>
+                )}
               </div>
             ))}
           </div>
@@ -174,8 +196,10 @@ export default function RideRoom() {
         </div>
       )}
 
+      {call.callError && <p role="alert" className="text-sm text-red-500 mb-4">{call.callError}</p>}
+
       {/* Connect bar */}
-      <div className="fixed left-0 right-0 z-30 flex justify-center px-6" style={{ bottom: 'calc(6rem + env(safe-area-inset-bottom))' }}>
+      {hasJoined && <div className="fixed left-0 right-0 z-30 flex justify-center px-6" style={{ bottom: 'calc(6rem + env(safe-area-inset-bottom))' }}>
         <div className="w-full max-w-lg bg-ink dark:bg-white text-white dark:text-ink rounded-2xl px-5 py-4 flex items-center justify-between shadow-fab">
           {call.inCall ? (
             <>
@@ -204,7 +228,7 @@ export default function RideRoom() {
             </>
           )}
         </div>
-      </div>
+      </div>}
 
       {/* Incoming ring, if it happens while already on this screen */}
       {call.incomingRing && !call.inCall && (
@@ -222,7 +246,7 @@ export default function RideRoom() {
           title="Remove this stop?"
           message={removeConfirm.label}
           onCancel={() => setRemoveConfirm(null)}
-          onConfirm={async () => { await removeStop(removeConfirm.id); setRemoveConfirm(null) }}
+          onConfirm={confirmRemoveStop}
         />
       )}
     </div>

@@ -66,16 +66,16 @@ export default function LogTripModal({ bikeName, startOdometer = 0, onClose, onS
 
         {isEdit ? (
           <Field label="Distance (km)">
-            <input className="input" type="number" step="0.1" inputMode="decimal" value={editDistance} onChange={(e) => setEditDistance(e.target.value)} required />
+            <input className="input" type="number" min="0.1" step="0.1" inputMode="decimal" value={editDistance} onChange={(e) => setEditDistance(e.target.value)} required />
           </Field>
         ) : (
           <>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Start odometer (km)">
-                <input className="input" type="number" inputMode="numeric" value={startOdo} onChange={(e) => setStartOdo(e.target.value)} required />
+                <input className="input" type="number" min="0" step="0.1" inputMode="decimal" value={startOdo} onChange={(e) => setStartOdo(e.target.value)} required />
               </Field>
               <Field label="End odometer (km)">
-                <input className="input" type="number" inputMode="numeric" placeholder="e.g. 992" value={endOdo} onChange={(e) => setEndOdo(e.target.value)} required />
+                <input className="input" type="number" min="0" step="0.1" inputMode="decimal" placeholder="Reading now" value={endOdo} onChange={(e) => setEndOdo(e.target.value)} required />
               </Field>
             </div>
             <div className="card px-4 py-3.5 flex items-center justify-between">
@@ -90,7 +90,7 @@ export default function LogTripModal({ bikeName, startOdometer = 0, onClose, onS
         </Field>
 
         <Field label="Duration in minutes (optional)">
-          <input className="input" type="number" inputMode="numeric" placeholder="150" value={duration} onChange={(e) => setDuration(e.target.value)} />
+          <input className="input" type="number" min="0" inputMode="numeric" placeholder="Minutes" value={duration} onChange={(e) => setDuration(e.target.value)} />
         </Field>
 
         <Field label="Custom title (optional — we'll suggest one otherwise)">

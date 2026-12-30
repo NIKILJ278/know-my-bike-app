@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { passwordProblem } from '../lib/password'
 import { CheckCircleIcon } from '../components/icons/Icon.jsx'
 
 const STEPS = { EMAIL: 1, OTP: 2, NEW_PW: 3, DONE: 4 }
@@ -37,8 +38,8 @@ export default function ForgotPassword() {
   const setNewPassword = async (e) => {
     e.preventDefault()
     setError('')
-    if (pw.length < 6) return setError('Password must be at least 6 characters.')
-    if (pw !== pw2) return setError('Passwords do not match.')
+    const problem = passwordProblem(pw, pw2)
+    if (problem) return setError(problem)
     setBusy(true)
     const { error } = await updatePassword(pw)
     setBusy(false)

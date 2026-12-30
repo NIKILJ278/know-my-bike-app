@@ -41,7 +41,7 @@ export default function LogExpenseModal({ bikeName, onClose, onSave, initial }) 
 
         <div>
           <label className="block text-sm font-medium text-ink/70 dark:text-white/70 mb-2">Amount (₹) *</label>
-          <input className="input" type="number" inputMode="numeric" placeholder="0" value={amount} onChange={(e) => setAmount(e.target.value)} required />
+          <input className="input" type="number" min="0.01" step="0.01" inputMode="decimal" placeholder="0" value={amount} onChange={(e) => setAmount(e.target.value)} required />
         </div>
 
         <div>

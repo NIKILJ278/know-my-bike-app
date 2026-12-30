@@ -36,9 +36,9 @@ export default function AddReminderModal({ bikeName, onClose, onSave }) {
         </div>
 
         {dueType === 'date' ? (
-          <input className="input" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+          <input className="input" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} required />
         ) : (
-          <input className="input" type="number" inputMode="numeric" placeholder="Due at 9500 km" value={dueKm} onChange={(e) => setDueKm(e.target.value)} />
+          <input className="input" type="number" min="1" inputMode="numeric" placeholder="Odometer reading (km)" value={dueKm} onChange={(e) => setDueKm(e.target.value)} required />
         )}
 
         {error && <p className="text-sm text-red-500">{error}</p>}

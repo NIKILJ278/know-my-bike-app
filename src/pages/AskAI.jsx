@@ -33,7 +33,8 @@ export default function AskAI() {
           bike: activeBike ? { name: activeBike.name, make: activeBike.make, odometer_km: activeBike.odometer_km } : null,
         },
       })
-      if (error) throw error
+      // The reason is in the response body, not in error.message.
+      if (error) throw new Error((await error.context?.json?.().catch(() => null))?.error || 'Check your connection and try again.')
       if (data?.error) throw new Error(data.error)
       setMessages((m) => [
         ...m,
@@ -46,7 +47,7 @@ export default function AskAI() {
     } catch (err) {
       setMessages((m) => [
         ...m,
-        { role: 'assistant', content: `I ran into a problem reaching the AI service. ${err.message || ''}`, failed: true, retryText: question },
+        { role: 'assistant', content: `I couldn't answer that. ${err.message}`, failed: true, retryText: question },
       ])
     } finally {
       setBusy(false)
@@ -135,6 +136,7 @@ export default function AskAI() {
             placeholder="Ask about your bike…"
             value={input}
             onChange={(e) => setInput(e.target.value)}
+            maxLength={1000}
             disabled={busy}
           />
           <button type="submit" disabled={busy || !input.trim()} className="tap w-12 h-12 rounded-full bg-amber flex items-center justify-center shrink-0 disabled:opacity-40">

@@ -30,8 +30,10 @@ inside the folder and choosing "Open in Terminal".
 - **Realtime**: every table syncs live across tabs/devices via Supabase
   Realtime — no refresh needed.
 - **Dark / light mode** toggle, persisted per device.
-- Row-level security: every row is scoped to its owner — no user can ever see
-  another user's data.
+- **Private by default**: row-level security scopes every row to its owner.
+  Riders on the same ride see that ride's stops and each other's names.
+  Document photos open through links that expire after five minutes, location
+  details are stripped from photos, and signing out clears the phone.
 
 ## Prerequisites (Windows)
 
@@ -55,11 +57,14 @@ npm install
 
 1. Go to https://supabase.com → New project (free tier is enough).
 2. Once created, open **SQL Editor** → paste the entire contents of
-   `supabase\schema.sql` from this project → **Run**. This creates every
-   table (bikes, fuel_logs, expenses, trips, documents, reminders, profiles),
-   row-level security policies so users only ever see their own data, and
-   turns on realtime sync.
-3. Go to **Project Settings → API** and copy the **Project URL** and
+   `supabase\schema.sql` from this project → **Run**. Then do the same with
+   each file in `supabase\migrations`, in name order. Together they create
+   every table, the security rules that keep each rider's data private, and
+   realtime sync. Don't skip the last one, `secure_user_data`: calls between
+   riders and Ask AI need it.
+3. In **Authentication**, turn on leaked password protection (it may need a
+   paid plan) and set the minimum password length to 8.
+4. Go to **Project Settings → API** and copy the **Project URL** and
    **anon public key**.
 
 ## 3. Configure the app
@@ -113,8 +118,8 @@ dependency and run through `npx`, so no extra package manager is required:
 npm install -D supabase
 npx supabase login
 npx supabase link --project-ref YOUR-PROJECT-REF
+npx supabase secrets set GEMINI_API_KEY=your-gemini-key
 npx supabase functions deploy ask-ai
-npx supabase secrets set ANTHROPIC_API_KEY=sk-ant-...
 ```
 
 (Swap the last two commands for a different AI provider by editing

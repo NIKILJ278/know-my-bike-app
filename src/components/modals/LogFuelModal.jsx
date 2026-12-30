@@ -45,13 +45,13 @@ export default function LogFuelModal({ bikeName, onClose, onSave, initial, tankC
           </Field>
         )}
         <Field label="Litres *">
-          <input className="input" type="number" step="0.01" inputMode="decimal" placeholder="8.0" value={litres} onChange={(e) => setLitres(e.target.value)} required />
+          <input className="input" type="number" min="0.01" step="0.01" inputMode="decimal" placeholder="0" value={litres} onChange={(e) => setLitres(e.target.value)} required />
         </Field>
         <Field label="Amount (₹) *">
-          <input className="input" type="number" inputMode="numeric" placeholder="800" value={amount} onChange={(e) => setAmount(e.target.value)} required />
+          <input className="input" type="number" min="0.01" step="0.01" inputMode="decimal" placeholder="0" value={amount} onChange={(e) => setAmount(e.target.value)} required />
         </Field>
         <Field label="Odometer (km) *">
-          <input className="input" type="number" inputMode="numeric" placeholder="8420" value={odometer} onChange={(e) => setOdometer(e.target.value)} required />
+          <input className="input" type="number" min="0" step="0.1" inputMode="decimal" placeholder="Reading now" value={odometer} onChange={(e) => setOdometer(e.target.value)} required />
         </Field>
 
         <div className="card flex items-center justify-between px-4 py-4">

@@ -23,6 +23,7 @@ export default function Logbook() {
   const [selected, setSelected] = useState(() => new Set())
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
 
   const expenses = useTable('expenses', activeBike?.id, { column: 'logged_at', ascending: false })
   const fuel = useTable('fuel_logs', activeBike?.id, { column: 'logged_at', ascending: false })
@@ -53,7 +54,7 @@ export default function Logbook() {
   if (!activeBike) return null
 
   const switchTab = (t) => { setTab(t); exitSelectMode(); setQuery('') }
-  const exitSelectMode = () => { setSelectMode(false); setSelected(new Set()) }
+  const exitSelectMode = () => { setDeleteError(''); setSelectMode(false); setSelected(new Set()) }
   const toggleSelected = (id) => {
     setSelected((prev) => {
       const next = new Set(prev)
@@ -64,10 +65,14 @@ export default function Logbook() {
 
   const runDelete = async () => {
     setDeleting(true)
-    await Promise.all(Array.from(selected).map((id) => tableForTab.remove(id)))
+    const ids = Array.from(selected)
+    const results = await Promise.all(ids.map((id) => tableForTab.remove(id)))
+    const failed = ids.filter((_, i) => results[i].error)
     setDeleting(false)
     setConfirmOpen(false)
-    exitSelectMode()
+    if (!failed.length) return exitSelectMode()
+    setSelected(new Set(failed))
+    setDeleteError(`Could not delete ${failed.length} log${failed.length > 1 ? 's' : ''}. Check your connection and try again.`)
   }
 
   const handleRowTap = (row) => {
@@ -123,6 +128,8 @@ export default function Logbook() {
         </div>
       )}
 
+      {deleteError && <p role="alert" className="text-sm text-red-500 mb-4">{deleteError}</p>}
+
       {tab === 'Expenses' && (
         <div className="flex gap-2 overflow-x-auto -mx-1 px-1 mb-4">
           {['All', ...EXPENSE_CATEGORIES].map((c) => (
@@ -165,7 +172,7 @@ export default function Logbook() {
       {tab === 'Trips' && (
         <ListOrEmpty
           rows={filteredTrips}
-          empty={q ? 'No trips match your search.' : 'No logs yet.'}
+          empty={q ? 'No trips match your search.' : 'No trips logged yet.'}
           emptyAction={() => setShowModal(true)}
           extraBottomPad={selectMode && selected.size > 0}
           render={(r, i, arr) => (
@@ -232,7 +239,7 @@ function ListOrEmpty({ rows, empty, render, emptyAction, extraBottomPad }) {
     return (
       <div className="flex flex-col items-center text-center py-16">
         <div className="w-20 h-20 rounded-full bg-surface-muted dark:bg-surface-darkmuted flex items-center justify-center mb-4"><SearchIcon size={28} className="text-ink/50 dark:text-white/50" /></div>
-        <p className="font-bold text-lg mb-1">No logs yet</p>
+        <p className="font-bold text-lg mb-1">Nothing here</p>
         <p className="text-ink/50 dark:text-white/50 mb-6">{empty}</p>
         {emptyAction && <button onClick={emptyAction} className="btn-dark w-auto px-6">Add Log</button>}
       </div>

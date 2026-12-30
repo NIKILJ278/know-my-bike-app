@@ -9,16 +9,16 @@ import { scheduleExpiryNotifications } from '../lib/notifications'
 function NotificationsBridge() {
   const { bikes } = useBikes()
   const bikeIds = bikes.map((b) => b.id)
-  const { documents, reminders, loading } = useUserReport(bikeIds)
+  const { documents, reminders, ready } = useUserReport(bikeIds)
   const scheduledKey = useRef('')
 
   useEffect(() => {
-    if (loading) return
-    const key = `${documents.length}-${reminders.length}-${documents.map((d) => d.expiry_date).join(',')}`
+    if (!ready) return // an unanswered request is not an empty vault
+    const key = JSON.stringify([documents.map((d) => [d.id, d.doc_type, d.expiry_date]), reminders.map((r) => [r.id, r.title, r.due_date, r.done])])
     if (key === scheduledKey.current) return
     scheduledKey.current = key
     scheduleExpiryNotifications(documents, reminders)
-  }, [documents, reminders, loading])
+  }, [documents, reminders, ready])
 
   return null
 }

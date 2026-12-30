@@ -5,13 +5,14 @@ import { useUserReport } from '../hooks/useUserReport'
 import ThemeToggle from '../components/ThemeToggle.jsx'
 import { formatINR, formatDate, daysUntil } from '../lib/format'
 import { barColorFor } from '../lib/categoryVisual'
+import { costPerKm as runningCost } from '../lib/costPerKm'
 import BikeLogo from '../components/BikeLogo.jsx'
 
 export default function Profile() {
   const { profile, user, signOut, updateProfile } = useAuth()
   const { bikes, deleteBike, updateBike } = useBikes()
   const bikeIds = useMemo(() => bikes.map((b) => b.id), [bikes])
-  const { fuel, expenses, trips, documents, reminders, loading, refresh } = useUserReport(bikeIds)
+  const { fuel, expenses, trips, documents, reminders, loading, failed, refresh } = useUserReport(bikeIds)
 
   const [editingName, setEditingName] = useState(false)
   const [nameDraft, setNameDraft] = useState('')
@@ -22,12 +23,20 @@ export default function Profile() {
   const [editingPhone, setEditingPhone] = useState(false)
   const [phoneDraft, setPhoneDraft] = useState('')
   const [savingPhone, setSavingPhone] = useState(false)
+  const [saveError, setSaveError] = useState('')
   const [codeCopied, setCodeCopied] = useState(false)
+
+  // Says what didn't work, and returns whether something didn't.
+  const reportError = (error, action) => {
+    setSaveError(error ? `Could not ${action}. Check your connection and try again.` : '')
+    return !!error
+  }
 
   const handleDeleteBike = async (id) => {
     setDeletingId(id)
-    await deleteBike(id)
+    const { error } = await deleteBike(id)
     setDeletingId(null)
+    if (reportError(error, 'remove that bike')) return
     setConfirmDeleteId(null)
   }
 
@@ -45,16 +54,18 @@ export default function Profile() {
     const trimmed = nameDraft.trim()
     if (!trimmed || trimmed === displayName) { setEditingName(false); return }
     setSavingName(true)
-    await updateProfile({ username: trimmed })
+    const { error } = await updateProfile({ username: trimmed })
     setSavingName(false)
+    if (reportError(error, 'save your name')) return
     setEditingName(false)
   }
 
   const startEditPhone = () => { setPhoneDraft(profile?.phone || ''); setEditingPhone(true) }
   const savePhone = async () => {
     setSavingPhone(true)
-    await updateProfile({ phone: phoneDraft.trim() || null })
+    const { error } = await updateProfile({ phone: phoneDraft.trim() || null })
     setSavingPhone(false)
+    if (reportError(error, 'save your phone number')) return
     setEditingPhone(false)
   }
   const copyInviteCode = async () => {
@@ -90,7 +101,7 @@ export default function Profile() {
       ? Math.round((bikeMileages.reduce((s, m) => s + m, 0) / bikeMileages.length) * 10) / 10
       : null
 
-    const costPerKm = combinedOdometer > 0 ? Math.round((lifetimeSpend / combinedOdometer) * 100) / 100 : null
+    const costPerKm = runningCost(fuel, expenses)
 
     const categoryTotals = { Fuel: fuelSpend, Service: 0, Repair: 0, Insurance: 0, Accessories: 0, Other: 0 }
     expenses.forEach((e) => { categoryTotals[e.category] = (categoryTotals[e.category] || 0) + Number(e.amount || 0) })
@@ -107,7 +118,7 @@ export default function Profile() {
       const left = daysUntil(d.expiry_date)
       if (left == null) return 'valid'
       if (left < 0) return 'expired'
-      if (left < 30) return 'soon'
+      if (left <= 30) return 'soon'
       return 'valid'
     }
     const docsValid = documents.filter((d) => docStatus(d) === 'valid').length
@@ -152,6 +163,9 @@ export default function Profile() {
           <ThemeToggle />
         </div>
       </div>
+
+      {saveError && <p role="alert" className="text-sm text-red-500 mb-4">{saveError}</p>}
+      {failed && <p role="alert" className="text-sm text-red-500 mb-4">Couldn't refresh your report. Check your connection, then tap refresh.</p>}
 
       {/* Identity card */}
       <div className="card p-5 mb-4 flex items-center gap-4">
@@ -208,7 +222,7 @@ export default function Profile() {
                 className="input py-2 text-base font-semibold mt-1"
                 value={phoneDraft}
                 onChange={(e) => setPhoneDraft(e.target.value)}
-                placeholder="+91 98765 43210"
+                placeholder="Phone number with country code"
                 inputMode="tel"
                 autoFocus
               />
@@ -233,7 +247,7 @@ export default function Profile() {
         <StatTile label="DISTANCE LOGGED" value={`${stats.totalDistance.toLocaleString('en-IN')} km`} icon={<RoadIcon />} />
         <StatTile label="LIFETIME SPEND" value={formatINR(stats.lifetimeSpend)} icon={<WalletIcon />} dark />
         <StatTile label="AVG MILEAGE" value={stats.avgMileage ? `${stats.avgMileage} km/l` : '—'} icon={<GaugeIcon />} />
-        <StatTile label="COST PER KM" value={stats.costPerKm ? `${formatINR(stats.costPerKm)}/km` : '—'} icon={<WalletIcon />} />
+        <StatTile label="COST PER KM" value={stats.costPerKm ? `₹${stats.costPerKm.toFixed(2)}/km` : '—'} icon={<WalletIcon />} />
       </div>
 
       {/* Spend snapshot */}

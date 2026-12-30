@@ -25,6 +25,18 @@ function Splash() {
   )
 }
 
+// Shown instead of "Add your first ride", which would look as if the
+// rider's bikes had been deleted.
+function CantLoad({ onRetry }) {
+  return (
+    <div className="h-screen w-full flex flex-col items-center justify-center text-center px-6 bg-bg-light dark:bg-bg-dark text-ink dark:text-white">
+      <p className="font-bold text-lg mb-1">Couldn't load your garage</p>
+      <p className="text-ink/50 dark:text-white/50 mb-6">Your data is safe. Check your connection and try again.</p>
+      <button onClick={onRetry} className="btn-primary w-auto px-6">Try again</button>
+    </div>
+  )
+}
+
 function RequireAuth({ children }) {
   const { user, loading } = useAuth()
   if (loading) return <Splash />
@@ -33,8 +45,9 @@ function RequireAuth({ children }) {
 }
 
 function RequireBike({ children }) {
-  const { bikes, loading } = useBikes()
+  const { bikes, loading, loadError, refreshBikes } = useBikes()
   if (loading) return <Splash />
+  if (bikes.length === 0 && loadError) return <CantLoad onRetry={refreshBikes} />
   if (bikes.length === 0) return <Navigate to="/onboarding" replace />
   return children
 }

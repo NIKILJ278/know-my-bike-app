@@ -23,6 +23,14 @@ function meIcon() {
   })
 }
 
+// Popups and icons take raw HTML, and these names are typed by other riders,
+// so they must go in as text.
+function textNode(text) {
+  const el = document.createElement('span')
+  el.textContent = text
+  return el
+}
+
 // Tiles are requested through the service worker registered in main.jsx,
 // which caches every tile image the rider has ever seen. Once a tile is
 // cached, it renders instantly from disk with no network at all — so a
@@ -48,9 +56,10 @@ export default function RideMap({ stops = [], onMapClick, onLocate, height = 260
     try {
       const coords = await getCurrentLocation()
       const map = mapRef.current
+      if (!map) return // the rider left while the phone was finding them
       if (meMarkerRef.current) meMarkerRef.current.remove()
       meMarkerRef.current = L.marker([coords.lat, coords.lng], { icon: meIcon(), zIndexOffset: 1000 })
-        .addTo(layerRef.current)
+        .addTo(map)
         .bindPopup('You are here')
       map.setView([coords.lat, coords.lng], Math.max(map.getZoom(), 13))
       onLocate?.(coords)
@@ -65,7 +74,14 @@ export default function RideMap({ stops = [], onMapClick, onLocate, height = 260
   useEffect(() => {
     if (mapRef.current || !containerRef.current) return
     const map = L.map(containerRef.current, { zoomControl: true, attributionControl: false }).setView([20.5937, 78.9629], 5)
-    L.tileLayer(TILE_URL, { maxZoom: 19 }).addTo(map)
+    // crossOrigin lets the service worker see whether a tile loaded, which it
+    // must know before saving it for offline use.
+    L.tileLayer(TILE_URL, {
+      maxZoom: 19,
+      crossOrigin: true,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>',
+    }).addTo(map)
+    L.control.attribution({ position: 'bottomleft', prefix: false }).addTo(map)
     map.on('click', (e) => clickHandlerRef.current?.(e.latlng.lat, e.latlng.lng))
     mapRef.current = map
     layerRef.current = L.layerGroup().addTo(map)
@@ -100,7 +116,7 @@ export default function RideMap({ stops = [], onMapClick, onLocate, height = 260
     stops.forEach((s, i) => {
       L.marker([s.lat, s.lng], { icon: pinIcon(i === 0 ? '#2FB6A6' : i === stops.length - 1 ? '#E38A6E' : '#F2A93B') })
         .addTo(layer)
-        .bindPopup(s.label)
+        .bindPopup(textNode(s.label))
     })
 
     if (stops.length > 1) {
