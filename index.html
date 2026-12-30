@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<title>Know My Bike</title>
+<meta name="claude:search" content="Marketing website for Know My Bike, a motorcycle app for Indian riders. Dark page with the app's yellow-orange, a speedometer dial, real app screens, a mileage calculator and an Android download with install steps.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Fuel, service, papers and group rides for your motorcycle, in one app. Download it for Android.">
+<meta name="theme-color" content="#0B0D12">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Know My Bike">
+<meta property="og:title" content="Know My Bike">
+<meta property="og:description" content="Fuel, service, papers and group rides for your motorcycle, in one app. Download it for Android.">
+<meta property="og:image" content="https://SITE_HOST/img/share.png">
+<meta property="og:url" content="https://SITE_HOST/">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Know My Bike logo">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="img/icon.png">
+<link rel="apple-touch-icon" href="img/icon.png">
+<link rel="preload" href="manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="img/know-my-bike.png" alt="Know My Bike" width="651" height="96"></a>
+    <nav aria-label="Main">
+      <a href="#mileage">Mileage</a>
+      <a href="#features">Features</a>
+      <a href="#rides">Group rides</a>
+      <a href="#sos">SOS</a>
+    </nav>
+    <a class="button small" href="#download">Get the app</a>
+  </div>
+</header>
+
+<main id="main">
+
+<section class="hero" id="top">
+  <div class="wrap">
+    <div class="pitch">
+      <h1>Every litre, every rupee, every ride.</h1>
+      <p>Know My Bike keeps your motorcycle's fuel, service, papers and group rides in one app. It tells you what the bike really costs and what it needs next.</p>
+      <div class="actions">
+        <a class="button" href="Know-my-bike.apk" download data-apk>Download for Android</a>
+        <a class="quiet" href="#download">How to install it</a>
+      </div>
+      <p class="note">Free to download. 8.8 MB, for Android 7 or newer.</p>
+    </div>
+    <div class="cluster">
+      <svg class="dial" viewBox="0 0 600 600" aria-hidden="true"><path class="track" d="M114.7 485.3A262 262 0 1 1 485.3 485.3"/><path class="speed" pathLength="160" d="M114.7 485.3A262 262 0 1 1 485.3 485.3"/>
+<text x="149" y="458">0</text><text x="90" y="349">20</text><text x="102" y="225">40</text><text x="181" y="129">60</text><text x="300" y="93">80</text><text x="419" y="129">100</text><text x="498" y="225">120</text><text x="510" y="349">140</text><text x="451" y="458">160</text></svg>
+      <div class="phone"><img src="img/garage.webp" width="780" height="1688" alt="The Garage screen: a Meteor 350 at 8,412 km, averaging 34.2 km/l, with chain lube due now"></div>
+    </div>
+  </div>
+</section>
+
+<section class="mileage" id="mileage">
+  <div class="wrap">
+    <div class="lead">
+      <h2>What does your bike actually give?</h2>
+      <p>Fill the tank, ride, fill it again. The kilometres between the two, divided by every litre you added after the first, is your real mileage. Try it with your last two full tanks.</p>
+    </div>
+    <form class="calc" id="calc">
+      <label for="from">Odometer at the first full tank<span><input id="from" inputmode="decimal" value="7950"> km</span></label>
+      <label for="to">Odometer at the next full tank<span><input id="to" inputmode="decimal" value="8412"> km</span></label>
+      <label for="litres">Petrol added since then, small fills too<span><input id="litres" inputmode="decimal" value="13.5"> litres</span></label>
+      <label for="price">Price of petrol<span>₹ <input id="price" inputmode="decimal" value="103"> a litre</span></label>
+    </form>
+    <div class="answer" aria-live="polite">
+      <p id="kmpl"><strong>34.2</strong> km/l</p>
+      <p id="cost">That's ₹3.01 of petrol for every kilometre.</p>
+      <p class="small">The app does this for every tank. It also adds service, repairs and insurance to show your full cost per kilometre.</p>
+    </div>
+  </div>
+</section>
+
+<section class="features" id="features">
+  <div class="wrap">
+    <div class="steps">
+      <article data-shot="fuel">
+        <h2>Log a fill in seconds</h2>
+        <p>Enter the litres, the amount and the odometer. A one-litre top-up counts too, so the average stays right when you don't fill the tank.</p>
+        <p>If a tank looks wrong, the app asks whether you missed a fill.</p>
+      </article>
+      <article data-shot="garage2">
+        <h2>See where the money goes</h2>
+        <p>Set a monthly budget and watch it as you spend. Service, tolls, accessories and punctures all land in the same logbook.</p>
+        <p>Save your EMI or parking pass once, then log it with one tap. Export everything to a spreadsheet whenever you want.</p>
+      </article>
+      <article data-shot="vault">
+        <h2>Papers on you, reminders on time</h2>
+        <p>Keep your RC, insurance, PUC and licence in the vault. You get a reminder before one expires.</p>
+        <p>Set service reminders by date or by kilometres, for chain lube, engine oil or anything else.</p>
+      </article>
+      <article data-shot="ask">
+        <h2>Ask about your own bike</h2>
+        <p>Tyre pressure, service intervals, a new noise from the engine. Ask AI knows which bike you ride and answers for that model.</p>
+        <p>It can be wrong, so check anything safety-critical in your owner's manual.</p>
+      </article>
+      <article data-shot="speedo">
+        <h2>A dial you can read at a glance</h2>
+        <p>The GPS speedometer shows your speed, top speed and trip distance. When you stop, add the ride to your odometer with one tap.</p>
+      </article>
+    </div>
+    <div class="stage" aria-hidden="true"><div class="phone" id="stage"></div></div>
+  </div>
+</section>
+
+<section class="rides" id="rides">
+  <div class="wrap">
+    <div class="phone"><img loading="lazy" src="img/ride.webp" width="780" height="1688" alt="A group ride with four riders, showing who is in front, who is 4.1 km behind, and who owes whom for breakfast and tolls"></div>
+    <div>
+      <h2>Nobody gets left at the last signal</h2>
+      <p class="big">Plan the stops, invite your friends and see everyone who is sharing on one map.</p>
+      <dl>
+        <div><dt>Someone falls 2 km behind</dt><dd>Riders who are sharing their location get an alert.</dd></div>
+        <div><dt>You need to talk</dt><dd>Ring the whole group from inside the app. It uses mobile data.</dd></div>
+        <div><dt>Lunch is over</dt><dd>Add food, tolls and petrol, and see who owes whom.</dd></div>
+        <div><dt>The ride ends</dt><dd>Location sharing stops for everyone.</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section class="sos" id="sos">
+  <div class="wrap">
+    <h2>One tap for help</h2>
+    <ol>
+      <li><strong>Tap SOS.</strong> You have three seconds to cancel.</li>
+      <li><strong>Send the text.</strong> A message with your location opens, addressed to the people you chose. You tap Send.</li>
+      <li><strong>Your first contact is called.</strong> The app rings them on speaker. Calling 112 is one tap away.</li>
+    </ol>
+    <p>SOS needs phone signal, but no mobile data. It is an extra, and it can't be guaranteed to work every time. In an emergency, call 112 yourself if you can.</p>
+    <p>Texts that send themselves and crash detection are planned for the Google Play version. The download on this page doesn't have them.</p>
+  </div>
+</section>
+
+<section class="download" id="download">
+  <div class="wrap">
+    <div class="get">
+      <img src="img/icon.png" width="256" height="256" alt="">
+      <h2>Get Know My Bike</h2>
+      <a class="button" href="Know-my-bike.apk" download data-apk>Download for Android</a>
+      <p class="note">Know-my-bike.apk, 8.8 MB. Android 7 or newer.</p>
+      <a class="quiet" id="share" href="https://wa.me/">Send it to a friend on WhatsApp</a>
+    </div>
+    <div class="how">
+      <h3>Installing it</h3>
+      <ol>
+        <li>Tap <b>Download for Android</b> and wait for the file to finish.</li>
+        <li>Open the file. If your phone asks, allow your browser to install apps.</li>
+        <li>Tap <b>Install</b>, open the app and create your account.</li>
+      </ol>
+      <p>The app isn't on Google Play yet, so Play Protect may scan it or show a warning. Please keep Play Protect on. If it blocks the install, the app can't go on that phone for now.</p>
+      <details><summary>Is there an iPhone version?</summary><p>One has been built, but it isn't on the App Store. iPhones can't install an app from a website like this one.</p></details>
+      <details><summary>What does the app ask permission for?</summary><p>Location for the speedometer, ride map and SOS. Microphone for group calls. Phone for the SOS call. Notifications for reminders. You can say no to any of them, and only that feature stops working.</p></details>
+      <details><summary>Who can see my data?</summary><p>Your logs and papers are visible only to you, unless you share a bike or join a ride. Other riders see your live location only when you choose to share it.</p></details>
+      <details><summary>Does it work without internet?</summary><p>You can still see what the app last loaded. Saving a new entry, group rides and Ask AI need a connection.</p></details>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <img src="img/know-my-bike.png" alt="Know My Bike" width="651" height="96">
+    <p>Made for Indian riders. The names, bikes and numbers in the app pictures are samples.</p>
+  </div>
+</footer>
+<script src="main.js"></script>
+</body>
+</html>
