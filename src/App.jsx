@@ -58,8 +58,9 @@ function RequireBike({ children }) {
 }
 
 export default function App() {
-  const { user, loading } = useAuth()
+  const { user, loading, recovering } = useAuth()
   if (loading) return <Splash />
+  if (user && recovering) return <ForgotPassword />
 
   return (
     <>

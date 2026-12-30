@@ -67,18 +67,16 @@ Open http://localhost:5173 — you should see the login screen.
 5. In **Authentication → URL Configuration**, add your deployed app URL (and
    `http://localhost:5173` for local dev) to **Redirect URLs**.
 
-## 6. Turn on OTP-code password reset (optional)
+## 6. Password reset
 
-By default Supabase's "reset password" email contains a magic **link**. This
-app instead asks the user to type a 6-digit **code**, so you need to tweak one
-email template:
+"Forgot password" works with Supabase's standard reset email. The rider taps
+the link in it **on the same phone**, and the app opens on "Set a new password".
+`com.knowmybike.app://login-callback` must be in **Authentication → URL
+Configuration → Redirect URLs**.
 
-1. Dashboard → **Authentication → Email Templates → Reset Password**.
-2. Replace the body so it shows the token instead of (or alongside) the link,
-   e.g. include `{{ .Token }}` — that is the 6-digit code Supabase generates.
-   Example line to add: `Your code is: {{ .Token }}`
-3. Save. Now "Forgot password" in the app: user enters email → receives the
-   code → enters it in-app → sets a new password.
+Optional: to let riders type a code instead, add `Your code is: {{ .Token }}` to
+**Authentication → Email Templates → Reset Password**. Free projects created
+after 3 June 2026 need custom SMTP before they can edit templates.
 
 ## 7. Deploy the "Ask AI" edge function (optional but recommended)
 

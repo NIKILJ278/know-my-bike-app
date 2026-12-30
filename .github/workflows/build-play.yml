@@ -20,7 +20,7 @@ permissions:
 
 env:
   AUTO_SMS: '1'
-  VERSION_CODE: ${{ inputs.version_code || '10' }}
+  VERSION_CODE: ${{ inputs.version_code || '11' }}
   VERSION_NAME: ${{ inputs.version_name || '1.0.0' }}
 
 jobs:

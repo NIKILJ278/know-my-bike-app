@@ -17,6 +17,9 @@ export function AuthProvider({ children }) {
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
   const [authError, setAuthError] = useState(null)
+  // True after a reset-password link signs the rider in, until they pick a
+  // new password (App shows that screen on top of everything else).
+  const [recovering, setRecovering] = useState(false)
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -28,6 +31,8 @@ export function AuthProvider({ children }) {
       // Before the new state renders, so nobody sees the last account's data.
       if (event === 'SIGNED_OUT') { clearLocalData(); cancelScheduledNotifications() }
       else if (sess && claimLocalData(sess.user.id)) cancelScheduledNotifications()
+      if (event === 'PASSWORD_RECOVERY') setRecovering(true)
+      else if (event === 'SIGNED_OUT') setRecovering(false)
       setSession(sess)
     })
     return () => sub.subscription.unsubscribe()
@@ -94,7 +99,10 @@ export function AuthProvider({ children }) {
       password,
       options: { data: { username } },
     })
-    return { data, error }
+    // For an email that already has a confirmed account, Supabase reports
+    // success but sends no email. The only sign is a user with no identities.
+    const alreadyRegistered = !error && data?.user?.identities?.length === 0
+    return { data, error, alreadyRegistered }
   }
 
   const signInWithEmail = async ({ email, password }) => {
@@ -119,11 +127,13 @@ export function AuthProvider({ children }) {
   }
 
   // ---- OTP-based password reset ----
-  // Step 1: send a 6-digit code to the user's email.
-  // NOTE: In Supabase Dashboard > Authentication > Email Templates > "Reset Password",
-  // make sure the template includes {{ .Token }} so the email shows a numeric code.
+  // Step 1: send the reset email. Supabase's standard email has only a link,
+  // which opens the app and lands on "Set a new password". If the template in
+  // the dashboard also includes {{ .Token }}, the code can be typed instead.
   const requestPasswordReset = async (email) => {
-    const { data, error } = await supabase.auth.resetPasswordForEmail(email)
+    const { data, error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: Capacitor.isNativePlatform() ? NATIVE_REDIRECT_URL : window.location.origin,
+    })
     return { data, error }
   }
 
@@ -146,6 +156,8 @@ export function AuthProvider({ children }) {
   }
 
   const signOut = () => supabase.auth.signOut()
+
+  const finishRecovery = () => setRecovering(false)
 
   const clearAuthError = () => setAuthError(null)
 
@@ -177,6 +189,8 @@ export function AuthProvider({ children }) {
     signOut,
     authError,
     clearAuthError,
+    recovering,
+    finishRecovery,
   }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
