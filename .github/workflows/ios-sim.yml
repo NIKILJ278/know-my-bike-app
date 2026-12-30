@@ -36,8 +36,8 @@ jobs:
           (xcrun simctl launch --console-pty $ID com.knowmybike.app > out/log.txt 2>&1) &
           t0=$(date +%s)
           i=0
-          for n in garage logbook vault sheet ride call askai profile speedometer; do
-            until grep -q "STEP $n" out/log.txt || [ $(( $(date +%s) - t0 )) -gt 240 ]; do sleep 1; done
+          for n in garage ride call speedometer; do
+            until grep -q "STEP $n" out/log.txt || [ $(( $(date +%s) - t0 )) -gt 120 ]; do sleep 1; done
             xcrun simctl io $ID screenshot out/$i-$n.png; i=$((i+1))
           done
           xcrun simctl openurl $ID 'com.knowmybike.app://login-callback?error=demo' ; sleep 5

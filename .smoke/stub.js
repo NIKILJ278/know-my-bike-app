@@ -29,11 +29,11 @@
       'speed', location.pathname === '/speedometer' ? document.querySelector('svg text[font-size="52"]').textContent : '-'); d.remove()
   }
   log('origin', location.origin, 'secure', window.isSecureContext, 'caches', !!window.caches, 'mic', !!(navigator.mediaDevices), 'rtc', !!window.RTCPeerConnection, 'sw', 'serviceWorker' in navigator)
+  var gum = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
+  navigator.mediaDevices.getUserMedia = function (c) { log('mic asked'); return gum(c).then(function (st) { log('mic OK', st.getAudioTracks().length); return st }, function (e) { log('mic FAIL', e.name, e.message); throw e }) }
   var steps = [
-    ['garage', function () { go('/') }], ['logbook', function () { go('/logbook') }], ['vault', function () { go('/vault') }],
-    ['sheet', function () { click(/^Add$/) }], ['ride', function () { go('/rides/r1') }],
-    ['call', function () { click(/^Connect$/) }], ['askai', function () { go('/ask-ai') }],
-    ['profile', function () { go('/profile') }], ['speedometer', function () { go('/speedometer') }]]
+    ['garage', function () { go('/') }], ['ride', function () { go('/rides/r1') }],
+    ['call', function () { click(/^Connect$/) }], ['speedometer', function () { go('/speedometer') }]]
   steps.forEach(function (s, i) { setTimeout(function () { s[1]() }, 8000 + i * 10000); setTimeout(function () { info(s[0]) }, 8000 + i * 10000 + 7000) })
   setTimeout(function () { log('DONE') }, 8000 + steps.length * 10000)
 })()

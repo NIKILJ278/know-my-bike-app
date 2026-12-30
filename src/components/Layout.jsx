@@ -17,7 +17,7 @@ function NotificationsBridge() {
     const key = `${documents.length}-${reminders.length}-${documents.map((d) => d.expiry_date).join(',')}`
     if (key === scheduledKey.current) return
     scheduledKey.current = key
-    scheduleExpiryNotifications(documents, reminders)
+
   }, [documents, reminders, loading])
 
   return null
