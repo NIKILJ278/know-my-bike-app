@@ -7,10 +7,12 @@ const PURPOSES = ['Commute', 'Leisure', 'Touring', 'Off-road', 'Service run']
 
 export default function LogTripModal({ bikeName, startOdometer = 0, onClose, onSave, initial }) {
   const isEdit = !!initial
+  // GPS rides and older trips only have a distance, no odometer readings.
+  const distanceOnly = isEdit && initial.end_odometer_km == null
   const [purpose, setPurpose] = useState(isEdit ? (initial.title?.split(' · ')[0] || 'Leisure') : 'Leisure')
   const [customTitle, setCustomTitle] = useState(initial?.title || '')
-  const [startOdo, setStartOdo] = useState(startOdometer ? String(startOdometer) : '')
-  const [endOdo, setEndOdo] = useState('')
+  const [startOdo, setStartOdo] = useState(isEdit ? String(initial.start_odometer_km ?? '') : startOdometer ? String(startOdometer) : '')
+  const [endOdo, setEndOdo] = useState(initial?.end_odometer_km != null ? String(initial.end_odometer_km) : '')
   const [editDistance, setEditDistance] = useState(initial?.distance_km != null ? String(initial.distance_km) : '')
   const [duration, setDuration] = useState(initial?.duration_min != null ? String(initial.duration_min) : '')
   const [endPlace, setEndPlace] = useState(initial?.end_place || '')
@@ -18,26 +20,24 @@ export default function LogTripModal({ bikeName, startOdometer = 0, onClose, onS
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  // For a new trip, distance is derived from the odometer delta instead of
-  // asking the rider to type it separately. When editing an existing trip
-  // we don't have its original start odometer stored, so distance is edited
-  // directly there instead.
+  // Distance comes from the two odometer readings, so they always agree.
   const derivedDistance = useMemo(() => {
     const s = Number(startOdo), e = Number(endOdo)
-    if (!s || !e || e <= s) return null
+    if (startOdo === '' || !e || e <= s) return null
     return Math.round((e - s) * 10) / 10
   }, [startOdo, endOdo])
 
-  const distance = isEdit ? Number(editDistance) || null : derivedDistance
+  const distance = distanceOnly ? Number(editDistance) || null : derivedDistance
 
   const submit = async (e) => {
     e.preventDefault()
-    if (!distance) { setError(isEdit ? 'Enter a distance greater than 0.' : 'End odometer must be greater than start odometer.'); return }
+    if (!distance) { setError(distanceOnly ? 'Enter a distance greater than 0.' : 'End odometer must be greater than start odometer.'); return }
     setError(''); setBusy(true)
     const title = customTitle.trim() || (endPlace ? `${purpose} · ${endPlace}` : purpose)
     const { error } = await onSave({
       title,
       distance_km: distance,
+      ...(distanceOnly ? {} : { start_odometer_km: Number(startOdo), end_odometer_km: Number(endOdo) }),
       duration_min: Number(duration) || null,
       start_place: null,
       end_place: endPlace || null,
@@ -64,7 +64,7 @@ export default function LogTripModal({ bikeName, startOdometer = 0, onClose, onS
           </div>
         </Field>
 
-        {isEdit ? (
+        {distanceOnly ? (
           <Field label="Distance (km)">
             <input className="input" type="number" min="0.1" step="0.1" inputMode="decimal" value={editDistance} onChange={(e) => setEditDistance(e.target.value)} required />
           </Field>

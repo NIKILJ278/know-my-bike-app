@@ -18,8 +18,10 @@ inside the folder and choosing "Open in Terminal".
 - **Garage**: multi-bike support, odometer & average mileage, this-month vs
   lifetime spend, quick actions, upcoming service reminders, recent activity.
 - **Logbook**: Expenses / Fuel / Trips tabs with category filters; fuel
-  mileage (km/l) is auto-calculated from consecutive full-tank fills via a
-  Postgres trigger.
+  mileage (km/l) is the distance between full tanks divided by every litre
+  added in between, partial fills included, via a Postgres trigger. The
+  odometer follows the newest reading (manual, fuel or trip) and GPS rides
+  add to it as an estimate until the next reading.
 - **Vault**: insurance/RC/PUC/license documents with auto Valid/Expired badges.
 - **Profile dashboard**: a full account report — identity card with an
   editable name, lifetime/monthly spend, a spending-breakdown chart by

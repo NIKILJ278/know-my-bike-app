@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext'
 import { useBikes } from '../context/BikeContext'
 import { removeBikePhotos, uploadBikePhoto } from '../lib/files'
 import { pickPhoto } from '../lib/pickPhoto'
+import { formatOdometer } from '../lib/odometer'
 
 // Deterministic accent pair per bike, so different bikes in a garage don't
 // all look identical when there's no uploaded photo yet.
@@ -20,7 +21,7 @@ function paletteFor(name = '') {
   return PALETTES[hash % PALETTES.length]
 }
 
-export default function BikeHeroCard({ bike }) {
+export default function BikeHeroCard({ bike, mileage, onOdometer, onMileage }) {
   const { user } = useAuth()
   const { updateBike } = useBikes()
   const [uploading, setUploading] = useState(false)
@@ -61,7 +62,7 @@ export default function BikeHeroCard({ bike }) {
           {uploading ? 'Uploading…' : 'Change photo'}
         </button>
         {photoError && <PhotoError message={photoError} />}
-        <CardBody bike={bike} light />
+        <CardBody {...{ bike, mileage, onOdometer, onMileage }} />
       </div>
     )
   }
@@ -80,7 +81,7 @@ export default function BikeHeroCard({ bike }) {
         <CameraIcon /> {uploading ? 'Uploading…' : 'Add photo'}
       </button>
       {photoError && <PhotoError message={photoError} />}
-      <CardBody bike={bike} light accent={accent} />
+      <CardBody {...{ bike, mileage, onOdometer, onMileage }} accent={accent} />
     </div>
   )
 }
@@ -89,21 +90,25 @@ function PhotoError({ message }) {
   return <p role="status" className="absolute top-14 right-4 left-4 text-right text-xs font-semibold"><span className="bg-red-600 rounded-full px-3 py-1">{message}</span></p>
 }
 
-function CardBody({ bike, accent = '#F2A93B' }) {
+function CardBody({ bike, mileage, onOdometer, onMileage, accent = '#F2A93B' }) {
+  const estimate = mileage?.estimate?.kmpl
+  const average = bike.avg_mileage ? `${bike.avg_mileage} km/l` : estimate ? `≈ ${estimate} km/l` : '—'
   return (
     <div className="relative z-10">
       <h2 className="text-2xl font-display font-extrabold">{bike.name}</h2>
       <div className="flex gap-6 mt-2">
-        <div>
-          <p className="text-[10px] tracking-wide text-white/70 font-semibold">ODOMETER</p>
-          <p className="font-bold">{Number(bike.odometer_km || 0).toLocaleString('en-IN')} km</p>
-        </div>
-        <div>
-          <p className="text-[10px] tracking-wide text-white/70 font-semibold">AVG MILEAGE</p>
-          <p className="font-bold" style={{ color: bike.avg_mileage ? accent : undefined }}>
-            {bike.avg_mileage ? `${bike.avg_mileage} km/l` : '—'}
-          </p>
-        </div>
+        <button type="button" onClick={onOdometer} className="tap text-left">
+          <span className="block text-[10px] tracking-wide text-white/70 font-semibold">ODOMETER</span>
+          <span className="block font-bold">{formatOdometer(bike)}</span>
+          <span className="block text-xs text-white/70 underline underline-offset-2">Update</span>
+        </button>
+        <button type="button" onClick={onMileage} className="tap text-left">
+          <span className="block text-[10px] tracking-wide text-white/70 font-semibold">{!bike.avg_mileage && estimate ? 'EST. MILEAGE' : 'AVG MILEAGE'}</span>
+          <span className="block font-bold" style={{ color: bike.avg_mileage ? accent : undefined }}>{average}</span>
+          <span className="block text-xs text-white/70 underline underline-offset-2">
+            {mileage?.pending ? `+${mileage.pending.litres} L waiting` : 'See how'}
+          </span>
+        </button>
       </div>
     </div>
   )

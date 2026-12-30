@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { watchSpeed, watchHeading, requestHeadingPermission } from '../lib/location'
+import { useBikes } from '../context/BikeContext'
+import { createDistanceMeter, loadRide, storeRide, clearRide } from '../lib/odometer'
 
 const MAX_GAUGE = 160 // km/h — sweep maxes out here, matches typical bike dashboards
 
@@ -9,6 +11,7 @@ const headingLabel = (deg) => CARDINALS[Math.round(deg / 45) % 8]
 
 export default function Speedometer() {
   const navigate = useNavigate()
+  const { activeBike, addGpsRide } = useBikes()
   // `speed` is the raw target value from GPS; `displaySpeed` is what's
   // actually rendered, animated smoothly toward `speed` every frame so the
   // needle/number feel instantly responsive instead of snapping in
@@ -26,6 +29,15 @@ export default function Speedometer() {
   const [displayHeading, setDisplayHeading] = useState(0)
   const [headingBlocked, setHeadingBlocked] = useState(false)
 
+  const [rideKm, setRideKm] = useState(0)
+  const [leaving, setLeaving] = useState(false)
+  const [savingRide, setSavingRide] = useState(false)
+  const [rideError, setRideError] = useState('')
+  const bikeRef = useRef(activeBike)
+  const meterRef = useRef(null)
+  const rideStartRef = useRef(Date.now())
+  const savingRef = useRef(false)
+
   const stopRef = useRef(null)
   const stopHeadingRef = useRef(null)
   const rafRef = useRef(null)
@@ -34,6 +46,17 @@ export default function Speedometer() {
 
   useEffect(() => { speedRef.current = speed }, [speed])
   useEffect(() => { headingRef.current = heading }, [heading])
+
+  // Distance for this ride. Restarts if the bike changes under us.
+  useEffect(() => { bikeRef.current = activeBike }, [activeBike])
+  useEffect(() => {
+    if (!activeBike) return
+    const ride = loadRide(activeBike)
+    meterRef.current = createDistanceMeter(ride?.km || 0)
+    rideStartRef.current = ride?.startedAt || Date.now()
+    setRideKm(ride?.km || 0)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeBike?.id])
 
   // GPS speed
   useEffect(() => {
@@ -46,6 +69,14 @@ export default function Speedometer() {
         setAccuracy(fix.accuracy)
         setMaxSpeed((prev) => Math.max(prev, fix.speedKmh))
         setError('')
+        const meter = meterRef.current
+        if (meter && !savingRef.current) {
+          const before = meter.km
+          if (meter.add(fix) !== before) {
+            setRideKm(meter.km)
+            storeRide(bikeRef.current, { km: meter.km, startedAt: rideStartRef.current })
+          }
+        }
       },
       (err) => { if (!cancelled) setError(err.message || 'Lost GPS signal.') }
     )
@@ -109,13 +140,42 @@ export default function Speedometer() {
 
   const resetMax = () => setMaxSpeed(0)
 
+  const rideDistance = Math.round(rideKm * 10) / 10
+  const hasRide = rideDistance >= 0.1
+
+  const endRide = () => {
+    clearRide()
+    meterRef.current = createDistanceMeter()
+    rideStartRef.current = Date.now()
+    setRideKm(0)
+  }
+
+  const saveRide = async () => {
+    setRideError('')
+    setSavingRide(true)
+    savingRef.current = true
+    const { error } = await addGpsRide(activeBike.id, {
+      distanceKm: rideDistance,
+      durationMin: Math.max(1, Math.round((Date.now() - rideStartRef.current) / 60000)),
+    })
+    savingRef.current = false
+    setSavingRide(false)
+    if (error) { setRideError("Couldn't save the ride. Check your connection and try again."); return false }
+    endRide()
+    return true
+  }
+
+  const goBack = () => (hasRide ? setLeaving(true) : navigate(-1))
+  const saveAndLeave = async () => { if (await saveRide()) navigate(-1) }
+  const discardAndLeave = () => { endRide(); navigate(-1) }
+
   const pct = Math.min(displaySpeed / MAX_GAUGE, 1)
   const sweepDeg = pct * 270 // gauge sweeps 270° (like a real dashboard dial)
 
   return (
     <div className="min-h-screen bg-ink text-white flex flex-col px-6 pt-14 pb-10">
       <div className="flex items-center justify-between mb-2">
-        <button onClick={() => navigate(-1)} className="tap w-10 h-10 rounded-full bg-white/10 flex items-center justify-center">
+        <button onClick={goBack} aria-label="Back" className="tap w-10 h-10 rounded-full bg-white/10 flex items-center justify-center">
           <BackIcon />
         </button>
         <p className="text-sm font-semibold text-white/50">Speedometer</p>
@@ -143,6 +203,22 @@ export default function Speedometer() {
           </div>
         </div>
 
+        {activeBike && (
+          <div className="w-full max-w-xs mt-8 text-center">
+            <p className="text-2xl font-display font-extrabold tabular-nums">
+              ≈ {(Number(activeBike.odometer_km || 0) + rideDistance).toLocaleString('en-IN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km
+            </p>
+            <p className="text-sm text-white/60 mt-0.5">Live odometer for {activeBike.name} · this ride {rideDistance.toFixed(1)} km</p>
+            {hasRide && (
+              <button onClick={saveRide} disabled={savingRide} className="btn-primary mt-4">
+                {savingRide ? 'Saving…' : `Add ${rideDistance.toFixed(1)} km to odometer`}
+              </button>
+            )}
+            {rideError && !leaving && <p role="alert" className="text-sm text-red-400 mt-3">{rideError}</p>}
+            <p className="text-xs text-white/60 mt-3">Keep this screen open while you ride. GPS distance is an estimate until your next fuel fill or odometer update.</p>
+          </div>
+        )}
+
         <div className="w-full max-w-xs mt-8 rounded-3xl bg-white/[0.04] border border-white/10 px-6 py-6 flex flex-col items-center">
           <p className="text-[11px] font-semibold text-white/40 uppercase tracking-wide mb-4">Compass</p>
           {headingBlocked ? (
@@ -161,6 +237,18 @@ export default function Speedometer() {
           </p>
         )}
       </div>
+
+      {leaving && (
+        <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/60 px-6 pb-8 sm:pb-0" onClick={() => setLeaving(false)}>
+          <div role="dialog" aria-modal="true" aria-labelledby="leave-ride-title" className="w-full max-w-sm bg-surface-dark rounded-2xl p-6" onClick={(e) => e.stopPropagation()}>
+            <h2 id="leave-ride-title" className="text-lg font-display font-extrabold mb-1.5">Add this ride to your odometer?</h2>
+            <p className="text-white/70 text-sm mb-6">You rode {rideDistance.toFixed(1)} km with this screen open.</p>
+            {rideError && <p role="alert" className="text-sm text-red-400 mb-4">{rideError}</p>}
+            <button onClick={saveAndLeave} disabled={savingRide} className="btn-primary">{savingRide ? 'Saving…' : `Add ${rideDistance.toFixed(1)} km`}</button>
+            <button onClick={discardAndLeave} disabled={savingRide} className="tap w-full py-3 mt-2 font-semibold text-white/70">Don't add it</button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

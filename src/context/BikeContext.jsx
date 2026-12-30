@@ -94,6 +94,22 @@ export function BikeProvider({ children }) {
     return { data, error }
   }
 
+  const addOdometerReading = async (bikeId, readingKm) => {
+    const { error } = await supabase.from('odometer_readings').insert({ bike_id: bikeId, reading_km: readingKm })
+    if (!error) await refreshBikes()
+    return { error }
+  }
+
+  // No end reading: the database adds the distance to the last real reading
+  // and marks the odometer as an estimate.
+  const addGpsRide = async (bikeId, { distanceKm, durationMin }) => {
+    const { error } = await supabase.from('trips').insert({
+      bike_id: bikeId, title: 'GPS ride', distance_km: distanceKm, duration_min: durationMin, logged_at: new Date().toISOString(),
+    })
+    if (!error) await refreshBikes()
+    return { error }
+  }
+
   const deleteBike = async (id) => {
     const photo = bikes.find((b) => b.id === id)?.photo_url
     const { data: docs } = await supabase.from('documents').select('file_url').eq('bike_id', id)
@@ -117,7 +133,7 @@ export function BikeProvider({ children }) {
     return { error }
   }
 
-  const value = { bikes, activeBike, activeBikeId, setActiveBikeId, addBike, updateBike, deleteBike, loading, loadError, refreshBikes }
+  const value = { bikes, activeBike, activeBikeId, setActiveBikeId, addBike, updateBike, addOdometerReading, addGpsRide, deleteBike, loading, loadError, refreshBikes }
   return <BikeContext.Provider value={value}>{children}</BikeContext.Provider>
 }
 
