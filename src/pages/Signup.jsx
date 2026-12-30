@@ -1,4 +1,4 @@
-import Wordmark from '../components/Wordmark.jsx'
+import Logo from '../components/Logo.jsx'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -41,7 +41,7 @@ export default function Signup() {
   if (done) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center text-center px-8 bg-ground text-fg">
-        <MailIcon size={36} className="text-amber mb-4" />
+        <MailIcon size={36} className="text-link mb-4" />
         <h1 className="text-2xl font-display font-semibold mb-2">Confirm your email</h1>
         <p className="text-muted mb-8">We sent a confirmation link to {email}. Verify it, then log in.</p>
         <Link to="/login" className="btn-primary inline-block max-w-xs">Back to login</Link>
@@ -52,7 +52,7 @@ export default function Signup() {
   return (
     <div className="min-h-screen flex flex-col bg-ground text-fg px-6 pt-16 pb-10">
       <div className="max-w-sm w-full mx-auto flex-1 flex flex-col">
-        <Wordmark size={28} className="text-fg mb-4" />
+        <Logo className="mb-5" />
         <h1 className="text-3xl font-display font-semibold">Create your account</h1>
         <p className="text-muted mt-1 mb-8">Track fuel, service and every rupee spent on your ride.</p>
 

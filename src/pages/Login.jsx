@@ -1,4 +1,4 @@
-import Wordmark from '../components/Wordmark.jsx'
+import Logo from '../components/Logo.jsx'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -34,7 +34,7 @@ export default function Login() {
   return (
     <div className="min-h-screen flex flex-col bg-ground text-fg px-6 pt-16 pb-10">
       <div className="max-w-sm w-full mx-auto flex-1 flex flex-col">
-        <Wordmark size={28} className="text-fg mb-4" />
+        <Logo className="mb-5" />
         <h1 className="text-3xl font-display font-semibold">Welcome back</h1>
         <p className="text-muted mt-1 mb-8">Log in to keep riding with Know My Bike.</p>
 

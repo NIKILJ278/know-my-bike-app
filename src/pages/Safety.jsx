@@ -39,14 +39,14 @@ export default function Safety() {
 
       {status.native && !status.autoSms && (
         <div className="card p-4 mb-6 text-sm">
-          <p>SOS opens your messages app with your location ready to send, and you tap Send. This version doesn't text by itself or detect crashes.</p>
-          {!status.location && (
-            <button onClick={() => RideSafety.prepare().then(setStatus)} className="btn-primary mt-3">Allow location</button>
-          )}
+          <p>SOS opens your messages app with your location ready, and you tap Send. This version doesn't text by itself or detect crashes.</p>
         </div>
       )}
 
       <Contacts contacts={contacts} onChange={(next) => updateSettings({ contacts: next })} />
+      {status.native && contacts.length > 0 && (
+        <AutoCall on={settings.autoCall} status={status} name={contacts[0].name} onStatus={setStatus} onChange={(autoCall) => updateSettings({ autoCall })} />
+      )}
       {status.autoSms && contacts.length > 0 && <TextPermission status={status} onStatus={setStatus} contacts={contacts} />}
       {status.autoSms && <CrashDetection settings={settings} status={status} guard={state.guard} onStatus={setStatus} onChange={updateSettings} />}
 
@@ -93,12 +93,17 @@ function Contacts({ contacts, onChange }) {
       <h2 className="section-title mb-3">Emergency contacts</h2>
       {contacts.length > 0 && (
         <ul className="card px-4 divide-y divide-line mb-3">
-          {contacts.map((c) => (
+          {contacts.map((c, i) => (
             <li key={c.phone} className="py-3 flex items-center gap-3">
               <div className="flex-1 min-w-0">
                 <p className="font-semibold truncate">{c.name}</p>
-                <p className="text-sm text-muted">{c.phone}</p>
+                <p className="text-sm text-muted">{c.phone}{i === 0 && contacts.length > 1 ? ', called first' : ''}</p>
               </div>
+              {i > 0 && (
+                <button onClick={() => onChange([c, ...contacts.filter((x) => x.phone !== c.phone)])} aria-label={`Call ${c.name} first`} className="tap text-sm font-semibold text-link">
+                  Call first
+                </button>
+              )}
               <button onClick={() => onChange(contacts.filter((x) => x.phone !== c.phone))} aria-label={`Remove ${c.name}`} className="tap text-sm font-semibold text-alert">
                 Remove
               </button>
@@ -120,6 +125,30 @@ function Contacts({ contacts, onChange }) {
         <p className="text-sm text-muted">You can have up to {MAX_CONTACTS} contacts.</p>
       )}
       <p className="text-xs text-muted mt-3">Contacts are saved only on this phone. Add them again if you change phones or reinstall the app.</p>
+    </section>
+  )
+}
+
+function AutoCall({ on, status, name, onStatus, onChange }) {
+  const missing = [on && !status.call && 'phone calls', !status.location && 'precise location'].filter(Boolean).join(' and ')
+  return (
+    <section className="mb-8">
+      <h2 className="section-title mb-1">Phone call</h2>
+      <Toggle
+        label={`Call ${name} automatically`}
+        hint="After the message, SOS rings your first contact on speaker, without another tap. It can't call 112 by itself, but the button is on the SOS screen."
+        on={on}
+        onChange={onChange}
+      />
+      {missing && (
+        <div className="card p-4 mt-1">
+          <p className="text-sm">SOS needs permission for {missing}. If nothing happens when you tap Allow, turn it on in the app's settings.</p>
+          <div className="grid grid-cols-2 gap-3 mt-3">
+            <button onClick={() => RideSafety.openAppSettings()} className="tap rounded-lg border border-line font-medium">App settings</button>
+            <button onClick={() => RideSafety.prepare().then(onStatus)} className="btn-primary">Allow</button>
+          </div>
+        </div>
+      )}
     </section>
   )
 }

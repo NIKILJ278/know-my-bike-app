@@ -38,6 +38,11 @@ final class SafetyState {
     static boolean crash;
     static String sosId = "";
     static long deadline;
+    /** Whether the texts and the call can go out without a tap. */
+    static boolean willText;
+    static boolean willCall;
+    /** "", "calling" or "failed". */
+    static String callStatus = "";
     static boolean guard;
     static boolean safeSent;
     static String message = "";
@@ -66,6 +71,9 @@ final class SafetyState {
         o.put("sosId", sosId);
         o.put("deadline", deadline);
         o.put("guard", guard);
+        o.put("willText", willText);
+        o.put("willCall", willCall);
+        o.put("callStatus", callStatus);
         o.put("safeSent", safeSent);
         o.put("message", message);
         if (hasFix) {

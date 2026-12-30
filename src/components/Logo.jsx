@@ -1,0 +1,4 @@
+/** The app's own logo, the same picture as its icon on the home screen. */
+export default function Logo({ size = 96, className = '' }) {
+  return <img src="/icon.png" alt="Know My Bike" width={size} height={size} className={`rounded-[22%] ring-1 ring-line ${className}`} />
+}

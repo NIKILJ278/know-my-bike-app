@@ -7,7 +7,7 @@ import { Capacitor, registerPlugin, WebPlugin } from '@capacitor/core'
 // phone's messages app.
 
 export const MAX_CONTACTS = 5
-export const SOS_COUNTDOWN_SEC = 5
+export const SOS_COUNTDOWN_SEC = 3
 
 export const SENSITIVITY = {
   low: { label: 'Low', impactG: 6, hint: 'Only very hard impacts. Fewest false alarms on broken roads.' },
@@ -15,7 +15,7 @@ export const SENSITIVITY = {
   high: { label: 'High', impactG: 3, hint: 'Catches lighter crashes, with more false alarms.' },
 }
 
-const IDLE = { phase: 'idle', reason: 'manual', sosId: '', deadline: 0, guard: false, safeSent: false, message: '', recipients: [] }
+const IDLE = { phase: 'idle', reason: 'manual', sosId: '', deadline: 0, guard: false, safeSent: false, willText: false, willCall: false, callStatus: '', message: '', recipients: [] }
 
 const DEFAULTS = {
   contacts: [], // [{ name, phone }]
@@ -24,6 +24,7 @@ const DEFAULTS = {
   autoStart: true, // turn crash detection on with the Speedometer and group rides
   crashDetection: false, // the rider has set crash detection up
   alertRides: true,
+  autoCall: true, // Android rings the first contact after the texts
 }
 
 export function mapsLink(lat, lng) {
@@ -61,7 +62,7 @@ class SafetyWeb extends WebPlugin {
   async clear() { this.config = {} }
   async getState() { return this.state }
   async getStatus() {
-    return { native: false, autoSms: false, telephony: false, sms: false, location: false, notifications: false, motionSensor: false }
+    return { native: false, autoSms: false, call: false, telephony: false, sms: false, location: false, notifications: false, motionSensor: false }
   }
   async prepare() { return this.getStatus() }
   async startGuard() { throw this.unavailable('Crash detection needs the Android app.') }
@@ -144,6 +145,7 @@ export function toNativeConfig(settings, riderName) {
     contacts: settings.contacts,
     impactG: (SENSITIVITY[settings.sensitivity] || SENSITIVITY.normal).impactG,
     crashCountdownSec: settings.crashCountdownSec,
+    autoCall: settings.autoCall,
   }
 }
 

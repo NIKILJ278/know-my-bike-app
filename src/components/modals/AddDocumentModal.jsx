@@ -82,7 +82,7 @@ export default function AddDocumentModal({ bikeName, onClose, onSave }) {
           )}
           {busy && file && (
             <div className="h-1.5 rounded-full bg-line mt-3 overflow-hidden">
-              <div className="h-full bg-amber transition-all" style={{ width: `${uploadPct}%` }} />
+              <div className="h-full bg-accent transition-all" style={{ width: `${uploadPct}%` }} />
             </div>
           )}
         </div>

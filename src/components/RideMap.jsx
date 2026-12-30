@@ -139,13 +139,13 @@ export default function RideMap({ stops = [], riders = [], onMapClick, onLocate,
     if (stops.length === 0) return
 
     stops.forEach((s, i) => {
-      L.marker([s.lat, s.lng], { icon: pinIcon(i === 0 ? '#2FB6A6' : i === stops.length - 1 ? '#E38A6E' : '#F2A93B') })
+      L.marker([s.lat, s.lng], { icon: pinIcon(i === 0 ? '#2FB6A6' : i === stops.length - 1 ? '#E38A6E' : '#FFA700') })
         .addTo(layer)
         .bindPopup(textNode(s.label))
     })
 
     if (stops.length > 1) {
-      L.polyline(stops.map((s) => [s.lat, s.lng]), { color: '#F2A93B', weight: 3, opacity: 0.6, dashArray: '6 6' }).addTo(layer)
+      L.polyline(stops.map((s) => [s.lat, s.lng]), { color: '#FFA700', weight: 3, opacity: 0.6, dashArray: '6 6' }).addTo(layer)
     }
 
     const bounds = L.latLngBounds(stops.map((s) => [s.lat, s.lng]))
@@ -190,7 +190,7 @@ export default function RideMap({ stops = [], riders = [], onMapClick, onLocate,
       <div ref={containerRef} className="w-full h-full" />
       {offline && (
         <div className="absolute top-3 left-3 z-10 bg-black/75 text-white text-sm font-semibold px-2.5 py-1.5 rounded-full flex items-center gap-1.5">
-          <span className="w-1.5 h-1.5 rounded-full bg-amber" /> Offline, showing saved map
+          <span className="w-1.5 h-1.5 rounded-full bg-accent" /> Offline, showing saved map
         </div>
       )}
       {riders.length > 0 && (
@@ -210,7 +210,7 @@ export default function RideMap({ stops = [], riders = [], onMapClick, onLocate,
         className="tap absolute bottom-3 right-3 z-10 w-10 h-10 rounded-lg bg-panel text-fg shadow flex items-center justify-center disabled:opacity-60"
       >
         {locating ? (
-          <span className="w-4 h-4 rounded-full border-2 border-line border-t-amber animate-spin" />
+          <span className="w-4 h-4 rounded-full border-2 border-line border-t-accent animate-spin" />
         ) : (
           <LocateIcon />
         )}

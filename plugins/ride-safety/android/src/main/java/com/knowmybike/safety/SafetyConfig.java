@@ -30,6 +30,8 @@ class SafetyConfig {
     String riderName = "";
     double impactG = 4;
     int crashCountdownSec = 30;
+    /** Ring the first contact once the texts are on their way. */
+    boolean autoCall = true;
     final List<Contact> contacts = new ArrayList<>();
 
     static void save(Context context, JSONObject json) {
@@ -47,6 +49,7 @@ class SafetyConfig {
             config.riderName = json.optString("riderName", "");
             config.impactG = json.optDouble("impactG", 4);
             config.crashCountdownSec = json.optInt("crashCountdownSec", 30);
+            config.autoCall = json.optBoolean("autoCall", true);
             JSONArray list = json.optJSONArray("contacts");
             for (int i = 0; list != null && i < list.length(); i++) {
                 JSONObject c = list.getJSONObject(i);

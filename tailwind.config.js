@@ -20,9 +20,11 @@ export default {
         link: token('link'),
         alert: token('alert'),
         ok: token('ok'),
-        // These don't.
-        ink: '#1B1D20',
-        amber: '#F2A93B',
+        accent: token('accent'), // the one main action on a screen
+        onaccent: token('onaccent'),
+        bar: token('bar'), // the app bar and the Garage dashboard
+        barfg: token('barfg'),
+        wheel: token('wheel'), // the odometer's number wheels
       },
       borderRadius: { '2xl': '0.875rem' },
     },

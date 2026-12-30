@@ -271,12 +271,12 @@ function Gauge({ speed, sweepDeg, max }) {
   return (
     <svg viewBox="0 0 280 236" className="w-full max-w-[22rem]" role="img" aria-label={`${speed.toFixed(0)} km/h`}>
       <path d={arcPath(startAngle, startAngle + totalSweep)} fill="none" stroke="#ffffff1a" strokeWidth="10" />
-      <path d={arcPath(startAngle, startAngle + sweepDeg)} fill="none" stroke="#F2A93B" strokeWidth="10" />
+      <path d={arcPath(startAngle, startAngle + sweepDeg)} fill="none" stroke="rgb(var(--accent))" strokeWidth="10" />
       {ticks.map((t, i) => (
-        <text key={i} x={t.x} y={t.y} fill="#A6ACB2" fontSize="12" fontWeight="500" textAnchor="middle" dominantBaseline="middle">{t.val}</text>
+        <text key={i} x={t.x} y={t.y} fill="rgb(var(--muted))" fontSize="12" fontWeight="500" textAnchor="middle" dominantBaseline="middle">{t.val}</text>
       ))}
       <text x={cx} y={cy + 18} textAnchor="middle" fontSize="84" fontWeight="600" fill="#ffffff" className="font-display tabular-nums">{speed.toFixed(0)}</text>
-      <text x={cx} y={cy + 46} textAnchor="middle" fontSize="16" fill="#A6ACB2">km/h</text>
+      <text x={cx} y={cy + 46} textAnchor="middle" fontSize="16" fill="rgb(var(--muted))">km/h</text>
     </svg>
   )
 }

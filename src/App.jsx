@@ -17,13 +17,13 @@ import Safety from './pages/Safety.jsx'
 import SosOverlay from './components/SosOverlay.jsx'
 import GlobalRingOverlay from './components/GlobalRingOverlay.jsx'
 import LiveRideAlerts from './components/LiveRideAlerts.jsx'
-import Wordmark from './components/Wordmark.jsx'
+import Logo from './components/Logo.jsx'
 import { useBikes } from './context/BikeContext'
 
 function Splash() {
   return (
     <div className="h-screen w-full flex flex-col items-center justify-center gap-3 bg-ground">
-      <Wordmark size={30} className="text-fg" />
+      <Logo size={128} />
     </div>
   )
 }

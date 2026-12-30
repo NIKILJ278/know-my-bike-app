@@ -30,6 +30,7 @@ import android.os.PowerManager;
 import android.os.SystemClock;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
+import android.telecom.TelecomManager;
 import java.util.UUID;
 
 /**
@@ -57,7 +58,9 @@ public class SafetyService extends Service implements SensorEventListener, Locat
 
     /** A position older than this is refreshed before the text goes out. */
     private static final long FRESH_FIX_MS = 30_000;
-    private static final long WAIT_FOR_FIX_MS = 15_000;
+    private static final long WAIT_FOR_FIX_MS = 8_000;
+    /** Lets the texts leave, or the messages app open, before the call starts. */
+    private static final long CALL_DELAY_MS = 4_000;
     private static final long USABLE_FIX_MS = 30 * 60_000;
     /** How long to keep looking for a better position to send afterwards. */
     private static final long FOLLOW_UP_MS = 5 * 60_000;
@@ -82,9 +85,11 @@ public class SafetyService extends Service implements SensorEventListener, Locat
     private boolean usingNetworkPosition;
     private boolean alertsQueued;
     private boolean followUpWanted;
+    private boolean callWaiting;
 
     private final Runnable countdownEnd = this::beginSending;
     private final Runnable fixWaitEnd = () -> sendAlerts(lastFix);
+    private final Runnable callTime = this::callFirstContact;
     private final Runnable followUpEnd = () -> {
         followUpWanted = false;
         stopIfDone();
@@ -102,6 +107,12 @@ public class SafetyService extends Service implements SensorEventListener, Locat
 
     static boolean canSendSms(Context context) {
         return context.checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED
+            && context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_TELEPHONY);
+    }
+
+    /** Emergency numbers can't be called this way: Android keeps those for the dialer. */
+    static boolean canCall(Context context) {
+        return context.checkSelfPermission(Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
             && context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_TELEPHONY);
     }
 
@@ -146,7 +157,7 @@ public class SafetyService extends Service implements SensorEventListener, Locat
                 stopGuard();
                 break;
             case ACTION_SOS:
-                startCountdown(false, intent.getIntExtra(EXTRA_SECONDS, 5));
+                startCountdown(false, intent.getIntExtra(EXTRA_SECONDS, 3));
                 break;
             case ACTION_CANCEL:
                 cancelCountdown();
@@ -309,6 +320,7 @@ public class SafetyService extends Service implements SensorEventListener, Locat
         handler.removeCallbacks(followUpEnd);
         followUpWanted = false;
         alertsQueued = false;
+        dropCall();
         sms.cancelAll();
 
         SafetyState.phase = SafetyState.COUNTDOWN;
@@ -317,6 +329,9 @@ public class SafetyService extends Service implements SensorEventListener, Locat
         SafetyState.deadline = System.currentTimeMillis() + seconds * 1000L;
         SafetyState.safeSent = false;
         SafetyState.message = "";
+        SafetyState.callStatus = "";
+        SafetyState.willText = canSendSms(this);
+        SafetyState.willCall = config.autoCall && canCall(this) && !config.contacts.isEmpty();
         SafetyState.recipients.clear();
         for (SafetyConfig.Contact c : config.contacts) {
             SafetyState.recipients.add(new SafetyState.Recipient(c.name, c.phone));
@@ -383,9 +398,37 @@ public class SafetyService extends Service implements SensorEventListener, Locat
             }
             if (SafetyState.recipients.isEmpty()) SafetyState.phase = SafetyState.FAILED;
         }
+        if (SafetyState.willCall) {
+            callWaiting = true;
+            handler.postDelayed(callTime, CALL_DELAY_MS);
+        }
         updateNotification();
         SafetyState.changed();
         stopIfDone();
+    }
+
+    /** Rings the first contact on speaker, so a hurt rider can just talk. */
+    private void callFirstContact() {
+        callWaiting = false;
+        // Closed or marked safe in the last few seconds: no call.
+        if (!SafetyState.safeSent && !SafetyState.phase.equals(SafetyState.IDLE) && !SafetyState.recipients.isEmpty()) {
+            try {
+                Bundle extras = new Bundle();
+                extras.putBoolean(TelecomManager.EXTRA_START_CALL_WITH_SPEAKERPHONE, true);
+                Uri number = Uri.fromParts("tel", SafetyState.recipients.get(0).phone, null);
+                ((TelecomManager) getSystemService(TELECOM_SERVICE)).placeCall(number, extras);
+                SafetyState.callStatus = "calling";
+            } catch (RuntimeException e) {
+                SafetyState.callStatus = "failed";
+            }
+            SafetyState.changed();
+        }
+        stopIfDone();
+    }
+
+    private void dropCall() {
+        callWaiting = false;
+        handler.removeCallbacks(callTime);
     }
 
     /** A better position arrived after the first text went out. */
@@ -425,6 +468,7 @@ public class SafetyService extends Service implements SensorEventListener, Locat
         handler.removeCallbacks(fixWaitEnd);
         handler.removeCallbacks(followUpEnd);
         followUpWanted = false;
+        dropCall();
         SafetyState.safeSent = true;
         // Everyone the alert may have reached gets the all-clear. A text that
         // is still waiting for signal is dropped, not sent late.
@@ -471,7 +515,7 @@ public class SafetyService extends Service implements SensorEventListener, Locat
     // ---- Lifecycle ----
 
     private void stopIfDone() {
-        if (SafetyState.sosActive() || followUpWanted || sms.isBusy()) return;
+        if (SafetyState.sosActive() || followUpWanted || callWaiting || sms.isBusy()) return;
         if (SafetyState.guard) return;
         locations.removeUpdates(this);
         stopForeground(true);
@@ -611,7 +655,7 @@ public class SafetyService extends Service implements SensorEventListener, Locat
         if (SafetyState.phase.equals(SafetyState.COUNTDOWN)) {
             builder
                 .setContentTitle(SafetyState.crash ? "Crash detected. Are you OK?" : "Sending SOS")
-                .setContentText("Your emergency contacts will be texted unless you cancel.")
+                .setContentText("Your emergency contacts will be alerted unless you cancel.")
                 .setWhen(SafetyState.deadline)
                 .setShowWhen(true)
                 .setUsesChronometer(true)

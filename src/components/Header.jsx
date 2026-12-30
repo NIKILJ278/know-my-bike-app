@@ -3,18 +3,17 @@ import { useOnlineStatus } from '../hooks/useOnlineStatus'
 import { ChevronLeftIcon } from './icons/Icon.jsx'
 
 /**
- * The dark bar across the top of every screen, running up behind the clock.
- * Dark in both themes, so StatusBarStyle keeps the clock white. Anything in
- * `below` stays in view with it, such as the Logbook's tabs.
+ * The coloured bar across the top of every screen, running up behind the clock.
+ * StatusBarStyle colours the clock to suit it. Anything in `below` stays in view with it, such as the Logbook's tabs.
  */
 export function AppBar({ children, below, flush = false }) {
   const online = useOnlineStatus()
   return (
-    <header className={`dark safe-top sticky top-0 z-30 bg-ink text-white ${flush ? '' : 'border-b border-white/10'}`}>
+    <header className={`bar safe-top sticky top-0 z-30 ${flush ? '' : 'border-b border-barfg/10'}`}>
       <div className="h-14 flex items-center gap-3 px-4">{children}</div>
       {below}
       {!online && (
-        <p role="status" className="bg-amber text-ink text-sm font-medium text-center py-1.5 px-4">You're offline. This is your last saved data.</p>
+        <p role="status" className="bg-accent text-onaccent text-sm font-medium text-center py-1.5 px-4">You're offline. This is your last saved data.</p>
       )}
     </header>
   )
@@ -26,7 +25,7 @@ export function TabHeader({ title, subtitle, below, children }) {
     <AppBar below={below} flush={!!below}>
       <div className="flex-1 min-w-0">
         <h1 className="text-2xl leading-none font-display font-semibold truncate">{title}</h1>
-        {subtitle && <p className="text-white/70 text-sm leading-tight mt-0.5 truncate">{subtitle}</p>}
+        {subtitle && <p className="text-barfg/75 text-sm leading-tight mt-0.5 truncate">{subtitle}</p>}
       </div>
       {children}
     </AppBar>

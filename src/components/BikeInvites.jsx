@@ -46,7 +46,7 @@ export default function BikeInvites() {
           <p className="text-sm text-muted mt-0.5">You'll see its logbook and can add fuel, expenses and trips.</p>
           <div className="flex justify-end gap-2 mt-3">
             <button onClick={() => respond(i, false)} disabled={busy} className="tap text-sm font-semibold text-muted px-3 py-1.5">Decline</button>
-            <button onClick={() => respond(i, true)} disabled={busy} className="tap text-sm font-semibold bg-amber text-ink px-4 py-1.5 rounded-lg disabled:opacity-60">Accept</button>
+            <button onClick={() => respond(i, true)} disabled={busy} className="tap text-sm font-semibold bg-accent text-onaccent px-4 py-1.5 rounded-lg disabled:opacity-60">Accept</button>
           </div>
         </div>
       ))}

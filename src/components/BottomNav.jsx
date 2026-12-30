@@ -16,7 +16,7 @@ export default function BottomNav({ onLog }) {
       <div className="max-w-lg mx-auto h-16 flex items-stretch px-1">
         {LEFT.map((tab) => <Tab key={tab.to} {...tab} />)}
         <button onClick={onLog} aria-label="Add a log" className="tap flex-1 flex items-center justify-center">
-          <span className="w-14 h-11 rounded-xl bg-amber text-ink flex items-center justify-center"><PlusIcon size={24} /></span>
+          <span className="w-14 h-11 rounded-xl bg-accent text-onaccent flex items-center justify-center"><PlusIcon size={24} /></span>
         </button>
         {RIGHT.map((tab) => <Tab key={tab.to} {...tab} />)}
       </div>

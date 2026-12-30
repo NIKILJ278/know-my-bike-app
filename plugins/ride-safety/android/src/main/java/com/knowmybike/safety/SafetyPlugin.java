@@ -26,6 +26,7 @@ import java.util.List;
 @CapacitorPlugin(
     name = "RideSafety",
     permissions = {
+        @Permission(alias = "call", strings = { Manifest.permission.CALL_PHONE }),
         @Permission(alias = "sms", strings = { Manifest.permission.SEND_SMS }),
         @Permission(
             alias = "location",
@@ -96,6 +97,7 @@ public class SafetyPlugin extends Plugin {
     @PluginMethod
     public void prepare(PluginCall call) {
         List<String> missing = new ArrayList<>();
+        if (!granted(Manifest.permission.CALL_PHONE)) missing.add("call");
         if (canAskForSms() && !granted(Manifest.permission.SEND_SMS)) missing.add("sms");
         if (!granted(Manifest.permission.ACCESS_FINE_LOCATION)) missing.add("location");
         if (Build.VERSION.SDK_INT >= 33 && !granted(Manifest.permission.POST_NOTIFICATIONS)) missing.add("notifications");
@@ -127,7 +129,7 @@ public class SafetyPlugin extends Plugin {
 
     @PluginMethod
     public void startSos(PluginCall call) {
-        run(call, SafetyService.ACTION_SOS, call.getInt("seconds", 5));
+        run(call, SafetyService.ACTION_SOS, call.getInt("seconds", 3));
     }
 
     @PluginMethod
@@ -188,6 +190,7 @@ public class SafetyPlugin extends Plugin {
         o.put("telephony", getContext().getPackageManager().hasSystemFeature(PackageManager.FEATURE_TELEPHONY));
         o.put("autoSms", canAskForSms());
         o.put("sms", granted(Manifest.permission.SEND_SMS));
+        o.put("call", granted(Manifest.permission.CALL_PHONE));
         o.put("location", granted(Manifest.permission.ACCESS_FINE_LOCATION));
         o.put("notifications", Build.VERSION.SDK_INT < 33 || granted(Manifest.permission.POST_NOTIFICATIONS));
         o.put("motionSensor", sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) != null);

@@ -97,7 +97,7 @@ export default function AddStopModal({ onClose, onAdd, presetCoords }) {
             <button
               disabled={busy || !customLabel.trim()}
               onClick={addStop}
-              className="tap shrink-0 bg-amber text-ink font-semibold px-4 rounded-2xl disabled:opacity-50"
+              className="tap shrink-0 bg-accent text-onaccent font-semibold px-4 rounded-2xl disabled:opacity-50"
             >
               {busy ? '…' : 'Add'}
             </button>

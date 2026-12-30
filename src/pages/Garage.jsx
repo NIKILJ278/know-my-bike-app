@@ -69,7 +69,7 @@ export default function Garage() {
   return (
     <>
       <AppBar flush>
-        <Wordmark size={24} className="flex-1" />
+        <div className="flex-1"><Wordmark /></div>
         <SosButton />
       </AppBar>
 

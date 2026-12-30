@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useBikes } from '../context/BikeContext'
 import { useAuth } from '../context/AuthContext'
-import BikeLogo from '../components/BikeLogo.jsx'
+import Logo from '../components/Logo.jsx'
 import BikeInvites from '../components/BikeInvites.jsx'
 
 export default function Onboarding() {
@@ -39,7 +39,7 @@ export default function Onboarding() {
   return (
     <div className="min-h-screen flex flex-col bg-ground text-fg px-6 pt-16 pb-10">
       <div className="max-w-sm w-full mx-auto flex-1 flex flex-col">
-        <BikeLogo size={34} className="text-amber mb-4" />
+        <Logo className="mb-5" />
         <h1 className="text-3xl font-display font-semibold">Add your first ride</h1>
         <p className="text-muted mt-1 mb-8">Set up your garage to start logging fuel, service and trips.</p>
 
