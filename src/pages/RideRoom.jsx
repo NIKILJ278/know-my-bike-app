@@ -273,18 +273,18 @@ function Room({ id }) {
       </div>
 
       {hasJoined && (
-        <div className="fixed inset-x-0 bottom-0 z-30 bar border-t border-barfg/15">
+        <div className="fixed inset-x-0 bottom-0 z-30 bg-panel border-t border-line">
           <div className="safe-bottom max-w-lg mx-auto px-4 pt-3">
             {call.micError && <p role="alert" className="text-sm text-alert pb-3">{call.micError} Allow the microphone for Know My Bike in your phone's settings, then try again.</p>}
             {call.callError && <p role="alert" className="text-sm text-alert pb-3">{call.callError}</p>}
             <div className="flex items-center gap-3">
               <div className="flex-1 min-w-0">
                 <p className="font-semibold">{call.inCall ? 'On call' : 'Talk to the group'}</p>
-                <p className="text-sm text-barfg/75">{call.inCall ? `${call.peers.length} other rider${call.peers.length === 1 ? '' : 's'} connected` : 'Rings every rider who joined'}</p>
+                <p className="text-sm text-muted">{call.inCall ? `${call.peers.length} other rider${call.peers.length === 1 ? '' : 's'} connected` : 'Rings every rider who joined'}</p>
               </div>
               {call.inCall ? (
                 <>
-                  <button onClick={call.toggleMute} aria-label={call.muted ? 'Unmute' : 'Mute'} className="tap w-12 h-12 rounded-full bg-barfg/15 flex items-center justify-center">{call.muted ? <MicOffIcon /> : <MicIcon />}</button>
+                  <button onClick={call.toggleMute} aria-label={call.muted ? 'Unmute' : 'Mute'} className="tap w-12 h-12 rounded-full bg-fg/10 flex items-center justify-center">{call.muted ? <MicOffIcon /> : <MicIcon />}</button>
                   <button onClick={call.leaveCall} aria-label="Leave call" className="tap w-12 h-12 rounded-full bg-red-600 text-white flex items-center justify-center"><PhoneOffIcon /></button>
                 </>
               ) : (

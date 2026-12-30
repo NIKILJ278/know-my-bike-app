@@ -41,7 +41,7 @@ export default function Signup() {
   if (done) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center text-center px-8 bg-ground text-fg">
-        <MailIcon size={36} className="text-link mb-4" />
+        <MailIcon size={36} className="text-warn mb-4" />
         <h1 className="text-2xl font-display font-semibold mb-2">Confirm your email</h1>
         <p className="text-muted mb-8">We sent a confirmation link to {email}. Verify it, then log in.</p>
         <Link to="/login" className="btn-primary inline-block max-w-xs">Back to login</Link>

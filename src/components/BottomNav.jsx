@@ -12,7 +12,7 @@ const RIGHT = [
 
 export default function BottomNav({ onLog }) {
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 bg-panel border-t border-line pb-[env(safe-area-inset-bottom)]">
+    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 bg-ground border-t border-line pb-[env(safe-area-inset-bottom)]">
       <div className="max-w-lg mx-auto h-16 flex items-stretch px-1">
         {LEFT.map((tab) => <Tab key={tab.to} {...tab} />)}
         <button onClick={onLog} aria-label="Add a log" className="tap flex-1 flex items-center justify-center">

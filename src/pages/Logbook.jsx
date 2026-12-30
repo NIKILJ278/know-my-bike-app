@@ -129,7 +129,7 @@ export default function Logbook() {
         <div role="tablist" aria-label="Logs" className="flex px-4">
           {TABS.map((t) => (
             <button key={t} role="tab" aria-selected={tab === t} onClick={() => switchTab(t)}
-              className={`flex-1 h-11 border-b-[3px] font-medium ${tab === t ? 'border-accent text-barfg' : 'border-transparent text-barfg/75'}`}>
+              className={`flex-1 h-11 border-b-[3px] font-medium ${tab === t ? 'border-barfg text-barfg' : 'border-transparent text-barfg/80'}`}>
               {t}
             </button>
           ))}

@@ -23,7 +23,7 @@ export default class ErrorBoundary extends Component {
         display: 'flex', flexDirection: 'column', alignItems: 'center',
         justifyContent: 'center', padding: '32px', textAlign: 'center', gap: '12px',
       }}>
-        <WarningIcon size={40} className="text-link" />
+        <WarningIcon size={40} className="text-warn" />
         <h1 style={{ fontSize: '18px', fontWeight: 800, margin: 0 }}>Something went wrong</h1>
         <p style={{ fontSize: '13px', opacity: 0.6, maxWidth: '320px', margin: 0 }}>
           {this.state.error?.message || String(this.state.error)}

@@ -50,7 +50,7 @@ export default function BikeDash({ bike, mileage, onOdometer, onMileage, onSwitc
             <span className="sr-only">Switch bike</span>
           </button>
         </h1>
-        {bike.make && bike.make !== bike.name && <p className="text-[15px] text-barfg/75 truncate">{bike.make}</p>}
+        {bike.make && bike.make !== bike.name && <p className="text-[15px] text-barfg/80 truncate">{bike.make}</p>}
       </div>
       {bike.photo_url && (
         <div className="relative mt-3">
@@ -65,11 +65,11 @@ export default function BikeDash({ bike, mileage, onOdometer, onMileage, onSwitc
       <div className="flex items-end justify-between gap-3 px-4 pt-5 pb-4">
         <button onClick={onOdometer} aria-label={`Odometer ${formatOdometer(bike)}. Update`} className="tap text-left">
           <Odometer km={bike.odometer_km} />
-          <span className="block text-sm text-barfg/75 mt-2">{bike.odometer_estimated ? 'km, estimated from GPS' : 'km on the odometer'}</span>
+          <span className="block text-sm text-barfg/80 mt-2">{bike.odometer_estimated ? 'km, estimated from GPS' : 'km on the odometer'}</span>
         </button>
         <button onClick={onMileage} className="tap text-right">
           <span className="block font-display font-semibold text-[2.125rem] leading-[2.75rem] tabular-nums">{average ? `${isEstimate ? '≈ ' : ''}${average}` : '–'}</span>
-          <span className="block text-sm text-barfg/75 mt-2">{isEstimate ? 'km/l, estimated' : 'km/l average'}</span>
+          <span className="block text-sm text-barfg/80 mt-2">{isEstimate ? 'km/l, estimated' : 'km/l average'}</span>
         </button>
       </div>
       {!bike.photo_url && isOwner && (

@@ -18,6 +18,7 @@ export default {
         fg: token('fg'),
         muted: token('muted'),
         link: token('link'),
+        warn: token('warn'),
         alert: token('alert'),
         ok: token('ok'),
         accent: token('accent'), // the one main action on a screen
