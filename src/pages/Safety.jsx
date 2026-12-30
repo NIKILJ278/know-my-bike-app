@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Capacitor } from '@capacitor/core'
 import { useSafety } from '../context/SafetyContext'
 import { useSosTap } from '../components/SosButton.jsx'
+import PermissionNote from '../components/PermissionNote.jsx'
 import { MAX_CONTACTS, RideSafety, SENSITIVITY, cleanPhone, samePhone } from '../lib/safety'
 
 const IPHONE_TEXT = {
@@ -24,6 +25,19 @@ export default function Safety() {
     document.addEventListener('visibilitychange', refreshStatus)
     return () => document.removeEventListener('visibilitychange', refreshStatus)
   }, [refreshStatus])
+
+  // Explains what is needed before Android asks. Resolves to the new status, or
+  // to the current one if the rider says "Not now".
+  const [asking, setAsking] = useState(null) // resolves the open explanation
+  const prepare = () => {
+    const allowed = status.location && status.call && status.notifications && (status.sms || !status.autoSms)
+    if (!status.native || allowed) return RideSafety.prepare()
+    return new Promise((resolve) => setAsking(() => resolve))
+  }
+  const answer = async (agreed) => {
+    setAsking(null)
+    asking(agreed ? await RideSafety.prepare().catch(() => status) : status)
+  }
 
   if (!settings || !status) return null
   const { contacts } = settings
@@ -56,18 +70,18 @@ export default function Safety() {
           const added = next.length > contacts.length
           await updateSettings({ contacts: next })
           // Ask now, once, so that an SOS never has to.
-          if (added && Capacitor.isNativePlatform()) setStatus(await RideSafety.prepare())
+          if (added && Capacitor.isNativePlatform()) setStatus(await prepare())
           else refreshStatus()
         }}
       />
       {status.iphoneText?.state === 'ask' && contacts.length > 0 && (
-        <button onClick={() => RideSafety.prepare().then(setStatus)} className="btn-primary mb-8">Allow automatic texts</button>
+        <button onClick={() => prepare().then(setStatus)} className="btn-primary mb-8">Allow automatic texts</button>
       )}
       {status.native && contacts.length > 0 && (
-        <AutoCall on={settings.autoCall} status={status} name={contacts[0].name} onStatus={setStatus} onChange={(autoCall) => updateSettings({ autoCall })} />
+        <AutoCall on={settings.autoCall} status={status} name={contacts[0].name} prepare={prepare} onStatus={setStatus} onChange={(autoCall) => updateSettings({ autoCall })} />
       )}
-      {status.autoSms && contacts.length > 0 && <TextPermission status={status} onStatus={setStatus} contacts={contacts} />}
-      {status.autoSms && <CrashDetection settings={settings} status={status} guard={state.guard} onStatus={setStatus} onChange={updateSettings} />}
+      {status.autoSms && contacts.length > 0 && <TextPermission status={status} prepare={prepare} onStatus={setStatus} contacts={contacts} />}
+      {status.autoSms && <CrashDetection settings={settings} status={status} guard={state.guard} prepare={prepare} onStatus={setStatus} onChange={updateSettings} />}
 
       <section className="mb-8">
         <h2 className="font-display font-bold text-lg mb-1">Group rides</h2>
@@ -85,6 +99,7 @@ export default function Safety() {
       <p className="text-xs text-ink/50 dark:text-white/50">
         SOS and crash detection can fail, for example with no signal, an empty battery, or a crash the phone doesn't notice. Don't rely on them alone. Your operator's normal SMS charges apply.
       </p>
+      {asking && <PermissionNote autoSms={status.autoSms} onAgree={() => answer(true)} onClose={() => answer(false)} />}
     </div>
   )
 }
@@ -147,7 +162,7 @@ function Contacts({ contacts, onChange }) {
   )
 }
 
-function AutoCall({ on, status, name, onStatus, onChange }) {
+function AutoCall({ on, status, name, prepare, onStatus, onChange }) {
   const missing = [on && !status.call && 'phone calls', !status.location && 'precise location'].filter(Boolean).join(' and ')
   return (
     <section className="mb-8">
@@ -163,7 +178,7 @@ function AutoCall({ on, status, name, onStatus, onChange }) {
           <p className="text-sm">SOS needs permission for {missing}. If nothing happens when you tap Allow, turn it on in the app's settings.</p>
           <div className="grid grid-cols-2 gap-3 mt-3">
             <button onClick={() => RideSafety.openAppSettings()} className="tap rounded-2xl border border-black/10 dark:border-white/15 font-medium">App settings</button>
-            <button onClick={() => RideSafety.prepare().then(onStatus)} className="btn-primary">Allow</button>
+            <button onClick={() => prepare().then(onStatus)} className="btn-primary">Allow</button>
           </div>
         </div>
       )}
@@ -171,7 +186,7 @@ function AutoCall({ on, status, name, onStatus, onChange }) {
   )
 }
 
-function TextPermission({ status, onStatus, contacts }) {
+function TextPermission({ status, prepare, onStatus, contacts }) {
   const [asked, setAsked] = useState(false)
   const [results, setResults] = useState(null) // phone -> status
   const [confirming, setConfirming] = useState(false)
@@ -194,7 +209,7 @@ function TextPermission({ status, onStatus, contacts }) {
         <p className="text-sm text-ink/50 dark:text-white/50 mt-1">
           SMS lets the app text your contacts by itself. Location goes in that text. Neither is used for anything else here.
         </p>
-        <button onClick={async () => { onStatus(await RideSafety.prepare()); setAsked(true) }} className="btn-primary mt-3">Allow</button>
+        <button onClick={async () => { onStatus(await prepare()); setAsked(true) }} className="btn-primary mt-3">Allow</button>
         {asked && (
           <div className="text-sm mt-4">
             <p className="font-semibold">Still blocked?</p>
@@ -238,7 +253,7 @@ function TextPermission({ status, onStatus, contacts }) {
   )
 }
 
-function CrashDetection({ settings, status, guard, onStatus, onChange }) {
+function CrashDetection({ settings, status, guard, prepare, onStatus, onChange }) {
   const [error, setError] = useState('')
 
   const toggle = async (on) => {
@@ -247,7 +262,7 @@ function CrashDetection({ settings, status, guard, onStatus, onChange }) {
       if (!on) { await RideSafety.stopGuard(); return }
       if (!settings.contacts.length) return setError('Add an emergency contact first.')
       if (!status.motionSensor) return setError("This phone has no motion sensor, so it can't detect a crash.")
-      const next = await RideSafety.prepare()
+      const next = await prepare()
       onStatus(next)
       if (!next.sms || !next.location) return setError('Allow SMS and precise location above first.')
       if (!next.notifications) setError('Allow notifications too, so you can cancel a false alarm from the lock screen.')

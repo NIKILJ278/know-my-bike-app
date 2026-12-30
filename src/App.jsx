@@ -14,6 +14,8 @@ import Rides from './pages/Rides.jsx'
 import RideRoom from './pages/RideRoom.jsx'
 import Speedometer from './pages/Speedometer.jsx'
 import Safety from './pages/Safety.jsx'
+import Privacy from './pages/Privacy.jsx'
+import DeleteAccount from './pages/DeleteAccount.jsx'
 import SosOverlay from './components/SosOverlay.jsx'
 import GlobalRingOverlay from './components/GlobalRingOverlay.jsx'
 import LiveRideAlerts from './components/LiveRideAlerts.jsx'
@@ -67,6 +69,8 @@ export default function App() {
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
       <Route path="/signup" element={user ? <Navigate to="/" replace /> : <Signup />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/privacy" element={<Privacy />} />
+      <Route path="/delete-account" element={<RequireAuth><DeleteAccount /></RequireAuth>} />
       <Route
         path="/onboarding"
         element={<RequireAuth><Onboarding /></RequireAuth>}

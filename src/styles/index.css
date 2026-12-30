@@ -47,6 +47,12 @@ h1, h2, h3 {
 .card {
   @apply bg-surface-muted dark:bg-surface-darkmuted rounded-2xl;
 }
+
+.policy { @apply text-[15px] leading-relaxed; }
+.policy h2 { @apply text-lg font-bold mt-6 mb-2; }
+.policy p { @apply mb-3; }
+.policy ul { @apply list-disc pl-5 mb-3 space-y-2; }
+.policy ol { @apply list-decimal pl-5 mb-3 space-y-1; }
 }
 
 /* iPhone collapses an empty date field and centres the text in a filled one. */

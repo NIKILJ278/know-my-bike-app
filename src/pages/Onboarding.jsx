@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useBikes } from '../context/BikeContext'
 import { useAuth } from '../context/AuthContext'
 import BikeLogo from '../components/BikeLogo.jsx'
@@ -55,6 +55,10 @@ export default function Onboarding() {
         </form>
 
         <button onClick={signOut} className="text-sm text-ink/40 dark:text-white/40 mt-10 self-center">Log out</button>
+        <div className="flex justify-center gap-6 mt-4 text-sm text-ink/60 dark:text-white/60">
+          <Link to="/privacy" className="py-2">Privacy policy</Link>
+          <Link to="/delete-account" className="py-2">Delete account</Link>
+        </div>
       </div>
     </div>
   )

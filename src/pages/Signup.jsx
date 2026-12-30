@@ -65,6 +65,9 @@ export default function Signup() {
           {error && <p className="text-sm text-red-500">{error}</p>}
 
           <button className="btn-primary mt-2" disabled={busy}>{busy ? 'Creating account…' : 'Create account'}</button>
+          <p className="text-center text-xs text-ink/50 dark:text-white/50">
+            By creating an account you agree to the <Link to="/privacy" className="font-semibold underline">privacy policy</Link>, and to be respectful to other riders.
+          </p>
         </form>
 
         <p className="text-center text-sm text-ink/50 dark:text-white/50 mt-8">

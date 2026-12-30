@@ -406,6 +406,10 @@ export default function Profile() {
         >
           {signingOut ? 'Signing out…' : 'Sign out'}
         </button>
+        <div className="flex justify-center gap-6 mt-4 text-sm font-semibold">
+          <Link to="/privacy" className="tap py-2 text-ink/60 dark:text-white/60">Privacy policy</Link>
+          <Link to="/delete-account" className="tap py-2 text-red-600 dark:text-red-400">Delete account</Link>
+        </div>
         <p className="text-center text-xs text-ink/30 dark:text-white/30 mt-4">Know My Bike · v1.0.0</p>
       </section>
     </div>

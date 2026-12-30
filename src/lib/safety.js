@@ -163,6 +163,8 @@ export function saveSettings(userId, settings) {
   localStorage.setItem(keyFor(userId), JSON.stringify(settings))
 }
 
+export const forgetSettings = (userId) => localStorage.removeItem(keyFor(userId))
+
 export function toNativeConfig(settings, riderName) {
   return {
     riderName,

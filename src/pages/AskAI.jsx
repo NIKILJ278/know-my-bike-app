@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useBikes } from '../context/BikeContext'
 import { supabase } from '../lib/supabaseClient'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
+import ReportSheet from '../components/ReportSheet.jsx'
 import { BotIcon, WarningIcon, WrenchIcon, LeafIcon, FlagIcon, SearchIcon } from '../components/icons/Icon.jsx'
 
 const HISTORY_LIMIT = 100
@@ -25,6 +26,7 @@ function BikeChat({ activeBike }) {
   const [notice, setNotice] = useState('')
   const [confirmClear, setConfirmClear] = useState(false)
   const [clearing, setClearing] = useState(false)
+  const [reporting, setReporting] = useState(null) // the answer being reported
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
@@ -167,7 +169,7 @@ function BikeChat({ activeBike }) {
         ) : (
           <div className="flex flex-col gap-5 py-5">
             {messages.map((m, i) => (
-              <ChatBubble key={i} message={m} onRetry={() => send(m.retryText)} />
+              <ChatBubble key={i} message={m} onRetry={() => send(m.retryText)} onReport={() => setReporting(m.content)} />
             ))}
             {busy && (
               <div className="flex items-end gap-2.5">
@@ -201,6 +203,14 @@ function BikeChat({ activeBike }) {
         </form>
       </div>
 
+      {reporting && (
+        <ReportSheet
+          title="Report this answer"
+          subtitle="The answer is sent with your report."
+          report={{ kind: 'ai_answer', content: reporting.slice(0, 8000) }}
+          onClose={() => setReporting(null)}
+        />
+      )}
       {confirmClear && (
         <ConfirmDialog
           title="Clear this chat?"
@@ -217,7 +227,7 @@ function TypingDot({ delay }) {
   return <span className="w-1.5 h-1.5 rounded-full bg-ink/30 dark:bg-white/30 animate-bounce" style={{ animationDelay: delay }} />
 }
 
-function ChatBubble({ message, onRetry }) {
+function ChatBubble({ message, onRetry, onReport }) {
   const { role, content, failed, truncated } = message
 
   if (role === 'user') {
@@ -255,6 +265,9 @@ function ChatBubble({ message, onRetry }) {
         </div>
         {truncated && (
           <p className="text-[11px] text-ink/35 dark:text-white/35 mt-1.5 px-1">Answer may be cut off — ask "continue" for more.</p>
+        )}
+        {!failed && (
+          <button onClick={onReport} className="tap text-[13px] font-semibold text-ink/50 dark:text-white/50 px-1 py-2">Report</button>
         )}
         {failed && (
           <button onClick={onRetry} className="text-[13px] font-semibold text-amber mt-1.5 px-1">Try again</button>

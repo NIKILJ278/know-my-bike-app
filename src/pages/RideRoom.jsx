@@ -12,6 +12,7 @@ import RideExpenses from '../components/RideExpenses.jsx'
 import AddStopModal from '../components/modals/AddStopModal.jsx'
 import InviteMemberModal from '../components/modals/InviteMemberModal.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
+import ReportSheet from '../components/ReportSheet.jsx'
 import { navigateToStops } from '../lib/location'
 import { computeStandings, formatKm, nextStop, BEHIND_KM, STALE_MS } from '../lib/rideStandings'
 import { openExternal } from '../lib/platform'
@@ -91,6 +92,7 @@ function Room({ id }) {
   const [showAddStop, setShowAddStop] = useState(false)
   const [pendingPin, setPendingPin] = useState(null)
   const [removeConfirm, setRemoveConfirm] = useState(null)
+  const [reporting, setReporting] = useState(null) // the member being reported
 
   useEffect(() => {
     if (location.state?.autoJoin && !loading) {
@@ -150,6 +152,14 @@ function Room({ id }) {
     if (respondError) return setActionError('Could not send your answer. Check your connection and try again.')
     setActionError('')
     if (!accept) navigate('/rides', { replace: true })
+  }
+
+  // Leaving also ends access to the ride. The host can invite again.
+  const leaveRide = async () => {
+    setReporting(null)
+    if (call.inCall) call.leaveCall()
+    if (sharingHere) await live.stopSharing()
+    await respond(false)
   }
 
   const confirmRemoveStop = async () => {
@@ -263,7 +273,7 @@ function Room({ id }) {
                 <p className="text-xs text-ink/60 dark:text-white/60 mt-0.5">
                   {sharingHere
                     ? `You get an alert if someone falls ${BEHIND_KM} km behind.`
-                    : 'Only riders who joined this ride can see you. Turn it off any time.'}
+                    : 'Only riders who joined this ride can see you. Your location is shared even when the app is closed or not in use, until you stop or the ride ends.'}
                 </p>
               </div>
               <button
@@ -314,6 +324,9 @@ function Room({ id }) {
                   )}
                 </div>
                 {inCallNow && <span className="w-2 h-2 rounded-full bg-green-500 shrink-0" />}
+                {!isMe && (
+                  <button onClick={() => setReporting(m)} aria-label={`Report ${m.username || 'this rider'}`} className="tap text-xs font-semibold text-ink/50 dark:text-white/50 py-2 pl-2 shrink-0">Report</button>
+                )}
               </div>
             )
           })}
@@ -379,6 +392,18 @@ function Room({ id }) {
       )}
       {showAddStop && (
         <AddStopModal onClose={() => { setShowAddStop(false); setPendingPin(null) }} onAdd={addStop} presetCoords={pendingPin} />
+      )}
+      {reporting && (
+        <ReportSheet
+          title={`Report ${reporting.username || 'this rider'}`}
+          subtitle="They won't be told."
+          report={{ kind: 'rider', subject_user: reporting.user_id, ride_id: ride.id }}
+          onClose={() => setReporting(null)}
+        >
+          {!isHost && (
+            <button onClick={leaveRide} className="tap w-full rounded-2xl py-3.5 mb-3 font-semibold border border-black/10 dark:border-white/15">Leave this ride</button>
+          )}
+        </ReportSheet>
       )}
       {confirmEnd && (
         <ConfirmDialog

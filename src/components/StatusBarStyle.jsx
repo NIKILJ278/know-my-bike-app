@@ -1,8 +1,12 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
-import { Capacitor } from '@capacitor/core'
+import { Capacitor, registerPlugin } from '@capacitor/core'
 import { StatusBar, Style } from '@capacitor/status-bar'
 import { isIOSApp } from '../lib/platform'
+
+// plugins/ride-safety/android. Paints behind the bars on Android 16, where
+// StatusBar.setBackgroundColor no longer does anything.
+const ScreenEdges = registerPlugin('ScreenEdges')
 
 /**
  * iPhone draws the clock and battery on top of the app, coloured for the
@@ -19,7 +23,10 @@ export default function StatusBarStyle({ theme }) {
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return
     StatusBar.setStyle({ style: dark ? Style.Dark : Style.Light }).catch(() => {})
-    if (!isIOSApp) StatusBar.setBackgroundColor({ color }).catch(() => {})
+    if (!isIOSApp) {
+      StatusBar.setBackgroundColor({ color }).catch(() => {})
+      ScreenEdges.setColor({ color, dark }).catch(() => {})
+    }
   }, [dark, color])
 
   return null
