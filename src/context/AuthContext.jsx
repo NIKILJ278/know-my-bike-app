@@ -94,7 +94,10 @@ export function AuthProvider({ children }) {
       password,
       options: { data: { username } },
     })
-    return { data, error }
+    // For an email that already has a confirmed account, Supabase reports
+    // success but sends no email. The only sign is a user with no identities.
+    const alreadyRegistered = !error && data?.user?.identities?.length === 0
+    return { data, error, alreadyRegistered }
   }
 
   const signInWithEmail = async ({ email, password }) => {
