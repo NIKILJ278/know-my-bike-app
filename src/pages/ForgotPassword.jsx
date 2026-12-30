@@ -58,7 +58,7 @@ export default function ForgotPassword() {
         {step === STEPS.EMAIL && (
           <>
             <h1 className="text-3xl font-display font-extrabold">Reset password</h1>
-            <p className="text-ink/50 dark:text-white/50 mt-1 mb-8">Enter your email and we'll send you a 6-digit code.</p>
+            <p className="text-ink/50 dark:text-white/50 mt-1 mb-8">Enter your email and we'll send you a code.</p>
             <form onSubmit={sendCode} className="flex flex-col gap-4">
               <input className="input" type="email" placeholder="Email address" value={email} onChange={(e) => setEmail(e.target.value)} required />
               {error && <p className="text-sm text-red-500">{error}</p>}
@@ -70,11 +70,11 @@ export default function ForgotPassword() {
         {step === STEPS.OTP && (
           <>
             <h1 className="text-3xl font-display font-extrabold">Enter the code</h1>
-            <p className="text-ink/50 dark:text-white/50 mt-1 mb-8">We emailed a 6-digit code to {email}.</p>
+            <p className="text-ink/50 dark:text-white/50 mt-1 mb-8">We emailed a code to {email}. If it is not there, check your spam folder.</p>
             <form onSubmit={verifyCode} className="flex flex-col gap-4">
               <input
                 className="input text-center tracking-[0.5em] text-xl font-semibold"
-                inputMode="numeric" maxLength={6} placeholder="000000"
+                inputMode="numeric" maxLength={10} placeholder="Code"
                 value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} required
               />
               {error && <p className="text-sm text-red-500">{error}</p>}
