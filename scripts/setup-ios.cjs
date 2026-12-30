@@ -34,6 +34,7 @@ const strings = {
   NSPhotoLibraryAddUsageDescription: 'Know My Bike can save photos you take in the app.',
   NSMicrophoneUsageDescription: 'Know My Bike uses the microphone so your riding group can hear you on a call.',
   NSLocationWhenInUseUsageDescription: LOCATION,
+  NSCriticalMessagingUsageDescription: 'Know My Bike texts your location to your emergency contacts when you press SOS.',
 };
 const background = ['audio']; // keeps a ride call going with the screen locked
 if (backgroundLocation) {

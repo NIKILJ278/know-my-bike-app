@@ -4,7 +4,8 @@
 // - The generated icon layers are drawn too small for modern phones and then
 //   stretched, which blurs the logo, so draw them at full size here. The logo
 //   is scaled to sit inside the circle that every launcher leaves visible.
-// - The opening screen shows the logo on its own black instead of on white.
+// - The opening screen shows the name in the logo's letters, on the app's own
+//   light or dark background.
 // - Targets Android 15 instead of 16, and asks for the app not to be drawn
 //   behind the clock, which Capacitor 6 can't make room for. Android 16 only
 //   allows that for apps that target 15. A lower target would bring up a
@@ -42,6 +43,24 @@ async function loadLogo() {
   return { data, info, radius };
 }
 
+// Android shows only the middle 192dp circle of a 288dp picture.
+async function openingScreen(mode, letters, background) {
+  const scale = DENSITIES.xxxhdpi;
+  const image = await sharp(path.join(root, 'public', letters)).resize({ width: 178 * scale }).png().toBuffer();
+  const drawable = path.join(res, `drawable${mode}-xxxhdpi`);
+  const values = path.join(res, `values${mode}`);
+  fs.mkdirSync(drawable, { recursive: true });
+  fs.mkdirSync(values, { recursive: true });
+  await sharp({ create: { width: 288 * scale, height: 288 * scale, channels: 4, background: '#0000' } })
+    .composite([{ input: image, gravity: 'centre' }])
+    .png().toFile(path.join(drawable, 'opening_letters.png'));
+  fs.writeFileSync(path.join(values, 'opening_background.xml'), `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="opening_background">${background}</color>
+</resources>
+`);
+}
+
 async function main() {
   const { data, info, radius } = await loadLogo();
   for (const [density, scale] of Object.entries(DENSITIES)) {
@@ -67,10 +86,13 @@ async function main() {
 </resources>
 `);
 
+  await openingScreen('', 'letters-light.png', '#FFFFFF');
+  await openingScreen('-night', 'letters-dark.png', '#0B0D12');
+
   edit(path.join(res, 'values', 'styles.xml'), (xml) => xml.replace(
     '<item name="android:background">@drawable/splash</item>',
-    `<item name="windowSplashScreenBackground">@color/logo_background</item>
-        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>`
+    `<item name="windowSplashScreenBackground">@color/opening_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/opening_letters</item>`
   ));
   edit(path.join(res, 'values', 'styles.xml'), (xml) => xml.replace(
     '<item name="android:background">@null</item>',

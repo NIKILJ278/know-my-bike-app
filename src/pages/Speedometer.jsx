@@ -179,7 +179,7 @@ export default function Speedometer() {
 
   return (
     <div className="min-h-screen bg-ink text-white">
-      <div className="min-h-screen max-w-lg mx-auto flex flex-col px-4 page-top">
+      <div className="min-h-screen max-w-lg mx-auto flex flex-col px-4 pt-[calc(env(safe-area-inset-top)+1.25rem)]">
         <div className="flex items-center justify-between">
           <button onClick={goBack} aria-label="Back" className="tap w-11 h-11 rounded-full bg-white/10 flex items-center justify-center">
             <BackIcon />

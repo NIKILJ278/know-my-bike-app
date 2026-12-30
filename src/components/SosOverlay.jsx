@@ -3,7 +3,7 @@ import { Capacitor } from '@capacitor/core'
 import { useAuth } from '../context/AuthContext'
 import { useSafety } from '../context/SafetyContext'
 import { useRideSos } from '../hooks/useRideSos'
-import { RideSafety, mapsLink, smsLink } from '../lib/safety'
+import { RideSafety, mapsLink, smsLink, whatsappLink } from '../lib/safety'
 import { CheckCircleIcon, WarningIcon } from './icons/Icon.jsx'
 
 /** Full-screen SOS states, above everything else in the app. */
@@ -111,6 +111,17 @@ function Progress({ state, rideCount }) {
         <a href={messages} className={`${bigButton} bg-white/15 mt-3 block`}>
           Open messages app
         </a>
+      )}
+
+      {!safeSent && phase !== 'sending' && state.message && (
+        <div className="mt-6">
+          <p className="font-semibold">Send it on WhatsApp too</p>
+          <div className="flex flex-wrap gap-2 mt-2">
+            {recipients.map((r) => (
+              <a key={r.phone} href={whatsappLink(r.phone, state.message)} target="_blank" rel="noreferrer" className="tap rounded-full bg-white/15 font-semibold px-5 py-3">{r.name}</a>
+            ))}
+          </div>
+        </div>
       )}
 
       {phase !== 'manual' && (alerted || !safeSent) && (

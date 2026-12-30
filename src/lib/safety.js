@@ -2,9 +2,10 @@ import { Capacitor, registerPlugin, WebPlugin } from '@capacitor/core'
 
 // SOS and crash detection. On Android the work is done by our own plugin in
 // plugins/ride-safety, so it carries on with the screen off and without
-// internet. A browser can't send a text or watch for a crash, and iPhones never
-// let an app send a text by itself, so there SafetyWeb below only runs the countdown and then hands over to the
-// phone's messages app.
+// internet. A browser can't send a text or watch for a crash, so there
+// SafetyWeb below only runs the countdown and then hands over to the phone's
+// messages app. An iPhone does the same, and also sends the text by itself
+// when Apple's Critical Messaging is available (see CriticalText).
 
 export const MAX_CONTACTS = 5
 export const SOS_COUNTDOWN_SEC = 3
@@ -48,6 +49,18 @@ export function cleanPhone(input) {
 /** Two ways of writing one number (+91 98…, 098…) end in the same 10 digits. */
 export const samePhone = (a, b) => a.slice(-10) === b.slice(-10)
 
+/** One tap away: WhatsApp has no way for an app to send by itself. */
+export function whatsappLink(phone, body) {
+  let digits = phone.replace(/\D/g, '').replace(/^0+/, '')
+  if (digits.length === 10) digits = `91${digits}` // saved without a country code
+  return `https://wa.me/${digits}?text=${encodeURIComponent(body)}`
+}
+
+// plugins/ride-safety/ios. Apple only lets it send while the app is in the
+// background, so it waits for the messages app, which SOS opens as a backup.
+const CriticalText = registerPlugin('CriticalText')
+const isIOS = () => Capacitor.getPlatform() === 'ios'
+
 class SafetyWeb extends WebPlugin {
   state = { ...IDLE }
   config = {}
@@ -62,9 +75,14 @@ class SafetyWeb extends WebPlugin {
   async clear() { this.config = {} }
   async getState() { return this.state }
   async getStatus() {
-    return { native: false, autoSms: false, call: false, telephony: false, sms: false, location: false, notifications: false, motionSensor: false }
+    const phones = (this.config.contacts || []).map((c) => c.phone)
+    const iphoneText = isIOS() ? await CriticalText.getStatus({ phones }).catch(() => null) : null
+    return { iphoneText, native: false, autoSms: false, call: false, telephony: false, sms: false, location: false, notifications: false, motionSensor: false }
   }
-  async prepare() { return this.getStatus() }
+  async prepare() {
+    if (isIOS()) await CriticalText.requestApproval({ phones: (this.config.contacts || []).map((c) => c.phone) }).catch(() => {})
+    return this.getStatus()
+  }
   async startGuard() { throw this.unavailable('Crash detection needs the Android app.') }
   async stopGuard() {}
   async sendTest() { throw this.unavailable('Texts can only be sent from the Android app.') }
@@ -81,6 +99,7 @@ class SafetyWeb extends WebPlugin {
       recipients: (this.config.contacts || []).map((c) => ({ ...c, status: 'sending' })),
     })
     this.timer = setTimeout(() => this.sendNow(), seconds * 1000)
+    if (isIOS()) this.getStatus().then(({ iphoneText }) => this.set({ willText: iphoneText?.state === 'ready' })).catch(() => {})
   }
 
   async cancelSos() {
@@ -106,12 +125,24 @@ class SafetyWeb extends WebPlugin {
     const where = location
       ? `Location (within ${Math.max(1, Math.round(location.accuracy))} m): ${mapsLink(location.lat, location.lng)}`
       : 'Location not available. Please call.'
+    const message = `SOS! ${this.config.riderName || 'A rider'} needs help. ${where} Sent by Know My Bike.`
+    if (isIOS()) await this.textFromBackground(message, sosId).catch(() => {})
     this.set({
       phase: 'manual',
       location: location || undefined,
-      message: `SOS! ${this.config.riderName || 'A rider'} needs help. ${where} Sent by Know My Bike.`,
+      message,
       recipients: this.state.recipients.map((r) => ({ ...r, status: 'failed' })),
     })
+  }
+
+  /** Queues the iPhone's own texts, and marks each contact as they go out. */
+  async textFromBackground(message, sosId) {
+    this.texted ||= await CriticalText.addListener('sent', ({ id, phone }) => {
+      if (id !== this.state.sosId || this.state.phase !== 'manual') return
+      const recipients = this.state.recipients.map((r) => (r.phone === phone ? { ...r, status: 'sent' } : r))
+      this.set({ recipients, phase: recipients.every((r) => r.status === 'sent') ? 'sent' : 'manual' })
+    })
+    await CriticalText.sendFromBackground({ id: sosId, message, phones: this.state.recipients.map((r) => r.phone) })
   }
 
   async sendSafe() { this.set({ phase: 'sent', safeSent: true }) }

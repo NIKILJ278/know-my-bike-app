@@ -60,7 +60,7 @@ input[type='date'].input::-webkit-date-and-time-value { text-align: left; }
 @layer utilities {
   /* Every page starts with one of these two. They grow just enough to clear
      the iPhone notch / Dynamic Island. */
-  .page-top { padding-top: calc(env(safe-area-inset-top) + 1rem); }
+  .page-top { padding-top: calc(env(safe-area-inset-top) + 2rem); }
   .pt-16 { padding-top: max(4rem, calc(env(safe-area-inset-top) + 1.25rem)); }
 }
 
