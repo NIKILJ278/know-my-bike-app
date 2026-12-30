@@ -11,6 +11,8 @@ export async function cancelScheduledNotifications() {
   } catch { /* nothing was scheduled */ }
 }
 
+const MAX_PENDING = 60 // iPhone keeps at most 64 pending notifications per app and drops the rest
+
 /**
  * Schedules a local notification a few days before each document's expiry
  * date and each reminder's due date, replacing whatever was scheduled
@@ -26,6 +28,8 @@ export async function scheduleExpiryNotifications(documents = [], reminders = []
   if (!notifications.length) return // don't ask for permission before there is a reason to
   try {
     const perm = await LocalNotifications.requestPermissions()
-    if (perm.display === 'granted') await LocalNotifications.schedule({ notifications })
+    if (perm.display !== 'granted') return
+    const soonest = [...notifications].sort((a, b) => a.schedule.at - b.schedule.at).slice(0, MAX_PENDING)
+    await LocalNotifications.schedule({ notifications: soonest })
   } catch { /* the app works without notifications */ }
 }

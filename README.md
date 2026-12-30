@@ -277,6 +277,43 @@ already excluded from git via `.gitignore` (`*.keystore`, `*.jks`).
   setx JAVA_HOME "C:\Program Files\Android\Android Studio\jbr"
   ```
 
+## 11. iPhone app
+
+The same code also runs as an iPhone app. iPhone apps can only be compiled on
+a Mac, so GitHub does it: the **Build iPhone app** workflow (Actions tab)
+runs on every push to `main` and attaches `know-my-bike-iphone-ipa`.
+
+### 11.1 Put it on an iPhone
+
+That file is unsigned, and an iPhone only runs apps signed with an Apple ID:
+
+- **Free, for testing:** download and unzip the artifact on a Windows PC, then
+  install `know-my-bike.ipa` with a sideloading tool such as Sideloadly or
+  AltStore and your own Apple ID. Turn on Settings > Privacy & Security >
+  Developer Mode on the iPhone. The app stops opening after 7 days and has to
+  be installed again.
+- **TestFlight or the App Store:** needs a paid Apple Developer account.
+
+### 11.2 Build it on a Mac (optional)
+
+Needs Xcode and CocoaPods:
+
+```sh
+npm install
+npm run build
+npm run ios:add
+npm run ios:open
+```
+
+After changing the app, run `npm run ios:sync`. The `ios/` folder is
+git-ignored and regenerated, like `android/`; permissions and other iPhone
+settings live in `scripts/setup-ios.cjs`.
+
+### 11.3 Without installing an app
+
+If you deploy the web app (step 9), open it in Safari on the iPhone and choose
+Share > Add to Home Screen. Reminders don't work that way, the rest does.
+
 ## Project structure
 
 ```

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import { getCurrentLocation } from '../lib/location'
+import { osmTileLayer } from '../lib/osm'
 
 // Leaflet's default marker icons reference image files by relative URL,
 // which breaks under a bundler. Build simple colored div-icons instead
@@ -48,7 +49,8 @@ function riderIcon(rider) {
 }
 
 // Tiles are requested through the service worker registered in main.jsx,
-// which caches every tile image the rider has ever seen. Once a tile is
+// which caches every tile image the rider has ever seen (lib/osm.js does the
+// same on iPhone). Once a tile is
 // cached, it renders instantly from disk with no network at all — so a
 // previously-viewed area of the map keeps working with no signal. Tiles
 // for places never opened before still need a connection the first time,
@@ -96,7 +98,7 @@ export default function RideMap({ stops = [], riders = [], onMapClick, onLocate,
     const map = L.map(containerRef.current, { zoomControl: true, attributionControl: false }).setView([20.5937, 78.9629], 5)
     // crossOrigin lets the service worker see whether a tile loaded, which it
     // must know before saving it for offline use.
-    L.tileLayer(TILE_URL, {
+    osmTileLayer(TILE_URL, {
       maxZoom: 19,
       crossOrigin: true,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>',
