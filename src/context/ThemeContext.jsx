@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react'
+import StatusBarStyle from '../components/StatusBarStyle.jsx'
 
 const ThemeContext = createContext(null)
 
@@ -20,6 +21,7 @@ export function ThemeProvider({ children }) {
 
   return (
     <ThemeContext.Provider value={{ theme, toggleTheme, setTheme }}>
+      <StatusBarStyle theme={theme} />
       {children}
     </ThemeContext.Provider>
   )

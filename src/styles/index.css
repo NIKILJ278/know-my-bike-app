@@ -46,6 +46,21 @@ h1, h2, h3 {
   @apply bg-surface-muted dark:bg-surface-darkmuted rounded-2xl;
 }
 
+/* iPhone collapses an empty date field and centres the text in a filled one. */
+input[type='date'].input {
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 3.375rem;
+}
+input[type='date'].input::-webkit-date-and-time-value { text-align: left; }
+
+@layer utilities {
+  /* Every page starts with one of these two. They grow just enough to clear
+     the iPhone notch / Dynamic Island, and stay the same everywhere else. */
+  .pt-14 { padding-top: max(3.5rem, calc(env(safe-area-inset-top) + 0.75rem)); }
+  .pt-16 { padding-top: max(4rem, calc(env(safe-area-inset-top) + 1.25rem)); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }

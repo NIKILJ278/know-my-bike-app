@@ -1,5 +1,6 @@
 import { Geolocation } from '@capacitor/geolocation'
 import { Capacitor } from '@capacitor/core'
+import { isIOSApp } from './platform'
 
 /**
  * Starts watching the device's GPS and calls onUpdate with the current
@@ -71,6 +72,17 @@ function makeSpeedDeriver() {
 const POLL_INTERVAL_MS = 1200
 const POLL_TIMEOUT_MS = 2500
 
+/** Asks for location access. Throws a message the rider can act on. */
+async function requireLocation() {
+  // This rejects when Location is switched off for the whole phone.
+  const perm = await Geolocation.requestPermissions().catch(() => {
+    throw new Error('Location is turned off. Turn it on in your phone settings, then try again.')
+  })
+  if (perm.location !== 'granted' && perm.coarseLocation !== 'granted') {
+    throw new Error('Location permission was denied.')
+  }
+}
+
 export async function watchSpeed(onUpdate, onError) {
   const deriveSpeed = makeSpeedDeriver()
   let lastFixAt = 0
@@ -91,10 +103,22 @@ export async function watchSpeed(onUpdate, onError) {
   }
 
   if (Capacitor.isNativePlatform()) {
-    const perm = await Geolocation.requestPermissions()
-    if (perm.location !== 'granted' && perm.coarseLocation !== 'granted') {
-      onError?.(new Error('Location permission was denied.'))
+    try {
+      await requireLocation()
+    } catch (err) {
+      onError?.(err)
       return () => {}
+    }
+
+    // iPhone sends a fix about once a second from the watch alone. The extra
+    // one-off requests used below for Android share a single location manager
+    // there: they lower the watch's accuracy and can stop it altogether.
+    if (isIOSApp) {
+      const id = await Geolocation.watchPosition({ enableHighAccuracy: true }, (pos, err) => {
+        if (err) onError?.(err)
+        else if (pos) emit(pos.coords, pos.timestamp)
+      })
+      return () => { Geolocation.clearWatch({ id }) }
     }
 
     // Kick off with one immediate low-accuracy fix so the display shows
@@ -209,10 +233,7 @@ export async function requestHeadingPermission() {
  */
 export async function getCurrentLocation() {
   if (Capacitor.isNativePlatform()) {
-    const perm = await Geolocation.requestPermissions()
-    if (perm.location !== 'granted' && perm.coarseLocation !== 'granted') {
-      throw new Error('Location permission was denied.')
-    }
+    await requireLocation()
     const pos = await Geolocation.getCurrentPosition({ enableHighAccuracy: true, timeout: 10000 })
     return { lat: pos.coords.latitude, lng: pos.coords.longitude }
   }

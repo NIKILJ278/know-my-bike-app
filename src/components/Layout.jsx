@@ -30,7 +30,7 @@ export default function Layout() {
       <div className="max-w-lg mx-auto min-h-screen relative">
         <NotificationsBridge />
         {!online && (
-          <div className="sticky top-0 z-50 bg-amber text-ink text-xs font-semibold text-center py-1.5">
+          <div className="sticky top-0 z-50 bg-amber text-ink text-xs font-semibold text-center pb-1.5 pt-[calc(env(safe-area-inset-top)+0.375rem)]">
             You're offline — showing your last saved data
           </div>
         )}

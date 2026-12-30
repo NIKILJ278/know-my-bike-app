@@ -1,4 +1,3 @@
-import { Browser } from '@capacitor/browser'
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -9,6 +8,7 @@ import AddStopModal from '../components/modals/AddStopModal.jsx'
 import InviteMemberModal from '../components/modals/InviteMemberModal.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import { navigateToStops } from '../lib/location'
+import { openExternal } from '../lib/platform'
 import BikeLogo from '../components/BikeLogo.jsx'
 import { WarningIcon } from '../components/icons/Icon.jsx'
 
@@ -72,7 +72,7 @@ export default function RideRoom() {
   const handleNavigate = async () => {
     const url = navigateToStops(stops)
     if (!url) return
-    await Browser.open({ url })
+    await openExternal(url)
   }
 
   const startRideIfNeeded = async () => {
