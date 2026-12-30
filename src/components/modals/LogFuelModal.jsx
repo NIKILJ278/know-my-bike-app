@@ -97,7 +97,7 @@ export default function LogFuelModal({ bikeName, fills = [], onClose, onSave, in
         {preview && <Preview preview={preview} litres={draft.litres} fullTank={fullTank} />}
 
         {warnings.length > 0 && (
-          <div role="alert" className="rounded-2xl border border-amber px-4 py-3.5 text-sm">
+          <div role="alert" className="rounded-2xl border border-accent px-4 py-3.5 text-sm">
             <p className="font-semibold mb-1">Check this fill</p>
             {warnings.map((w) => <p key={w}>{w}</p>)}
           </div>
@@ -153,7 +153,7 @@ function Toggle({ checked, onChange, labelledBy }) {
       aria-checked={checked}
       aria-labelledby={labelledBy}
       onClick={() => onChange(!checked)}
-      className={`shrink-0 w-12 h-7 rounded-full relative tap transition-colors ${checked ? 'bg-amber' : 'bg-muted/40'}`}
+      className={`shrink-0 w-12 h-7 rounded-full relative tap transition-colors ${checked ? 'bg-accent' : 'bg-muted/40'}`}
     >
       <span className={`absolute top-0.5 left-0.5 w-6 h-6 bg-white rounded-full shadow transition-transform ${checked ? 'translate-x-5' : ''}`} />
     </button>

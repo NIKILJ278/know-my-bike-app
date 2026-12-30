@@ -53,7 +53,7 @@ export default function RegularCosts({ bike, isOwner, onLogged }) {
               <button
                 onClick={() => log(t)}
                 disabled={!!busyId || loggedId === t.id}
-                className="tap text-sm font-semibold bg-amber text-ink px-4 h-10 rounded-lg shrink-0 disabled:opacity-60"
+                className="tap text-sm font-semibold bg-accent text-onaccent px-4 h-10 rounded-lg shrink-0 disabled:opacity-60"
               >
                 {busyId === t.id ? '…' : loggedId === t.id ? 'Logged' : 'Log now'}
               </button>

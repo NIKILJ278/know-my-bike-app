@@ -68,7 +68,7 @@ export default function RideExpenses({ rideId, userId, riders }) {
                       <span className="font-semibold whitespace-nowrap">{formatPaise(p.paise)}</span>
                     </p>
                     {mine && isRiding(p.from) && isRiding(p.to) && (
-                      <button onClick={() => setConfirm({ kind: 'paid', payment: p })} className="tap text-sm font-semibold bg-amber text-ink px-4 py-1.5 rounded-lg shrink-0">
+                      <button onClick={() => setConfirm({ kind: 'paid', payment: p })} className="tap text-sm font-semibold bg-accent text-onaccent px-4 py-1.5 rounded-lg shrink-0">
                         {p.from === userId ? 'I paid' : 'Received'}
                       </button>
                     )}

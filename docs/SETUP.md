@@ -306,8 +306,8 @@ capacitor.config.json   Android app id/name + web build folder (used when
 
 Google Play Protect can refuse to install an app from a file when the app can
 send texts, so the SMS permission is left out by default. SOS then opens the
-messages app with the text ready, and crash detection is off. To build with
-both, set `AUTO_SMS=1` before `npm run android:add`.
+messages app with the text ready, and crash detection is off. The automatic
+call to the first contact works either way. To build with both, set `AUTO_SMS=1` before `npm run android:add`.
 
 ## Publishing on Google Play
 

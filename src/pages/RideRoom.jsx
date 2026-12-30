@@ -207,7 +207,7 @@ function Room({ id }) {
               <button
                 onClick={() => (sharingHere ? live.stopSharing() : startSharing())}
                 disabled={startingShare}
-                className={`tap shrink-0 font-semibold h-11 px-4 rounded-lg disabled:opacity-60 ${sharingHere ? 'border border-line' : 'bg-amber text-ink'}`}
+                className={`tap shrink-0 font-semibold h-11 px-4 rounded-lg disabled:opacity-60 ${sharingHere ? 'border border-line' : 'bg-accent text-onaccent'}`}
               >
                 {sharingHere ? 'Stop' : startingShare ? 'Starting…' : 'Share'}
               </button>
@@ -273,22 +273,22 @@ function Room({ id }) {
       </div>
 
       {hasJoined && (
-        <div className="fixed inset-x-0 bottom-0 z-30 bg-ink text-white border-t border-white/15">
+        <div className="fixed inset-x-0 bottom-0 z-30 bar border-t border-barfg/15">
           <div className="safe-bottom max-w-lg mx-auto px-4 pt-3">
-            {call.micError && <p role="alert" className="text-sm text-[#FF8A80] pb-3">{call.micError} Allow the microphone for Know My Bike in your phone's settings, then try again.</p>}
-            {call.callError && <p role="alert" className="text-sm text-[#FF8A80] pb-3">{call.callError}</p>}
+            {call.micError && <p role="alert" className="text-sm text-alert pb-3">{call.micError} Allow the microphone for Know My Bike in your phone's settings, then try again.</p>}
+            {call.callError && <p role="alert" className="text-sm text-alert pb-3">{call.callError}</p>}
             <div className="flex items-center gap-3">
               <div className="flex-1 min-w-0">
                 <p className="font-semibold">{call.inCall ? 'On call' : 'Talk to the group'}</p>
-                <p className="text-sm text-white/75">{call.inCall ? `${call.peers.length} other rider${call.peers.length === 1 ? '' : 's'} connected` : 'Rings every rider who joined'}</p>
+                <p className="text-sm text-barfg/75">{call.inCall ? `${call.peers.length} other rider${call.peers.length === 1 ? '' : 's'} connected` : 'Rings every rider who joined'}</p>
               </div>
               {call.inCall ? (
                 <>
-                  <button onClick={call.toggleMute} aria-label={call.muted ? 'Unmute' : 'Mute'} className="tap w-12 h-12 rounded-full bg-white/15 flex items-center justify-center">{call.muted ? <MicOffIcon /> : <MicIcon />}</button>
-                  <button onClick={call.leaveCall} aria-label="Leave call" className="tap w-12 h-12 rounded-full bg-red-600 flex items-center justify-center"><PhoneOffIcon /></button>
+                  <button onClick={call.toggleMute} aria-label={call.muted ? 'Unmute' : 'Mute'} className="tap w-12 h-12 rounded-full bg-barfg/15 flex items-center justify-center">{call.muted ? <MicOffIcon /> : <MicIcon />}</button>
+                  <button onClick={call.leaveCall} aria-label="Leave call" className="tap w-12 h-12 rounded-full bg-red-600 text-white flex items-center justify-center"><PhoneOffIcon /></button>
                 </>
               ) : (
-                <button onClick={handleConnect} disabled={call.connecting} className="tap bg-amber text-ink font-semibold h-12 px-5 rounded-lg flex items-center gap-2 disabled:opacity-60">
+                <button onClick={handleConnect} disabled={call.connecting} className="tap bg-accent text-onaccent font-semibold h-12 px-5 rounded-lg flex items-center gap-2 disabled:opacity-60">
                   <PhoneIcon /> {call.connecting ? 'Calling…' : 'Call'}
                 </button>
               )}
@@ -332,7 +332,7 @@ function Room({ id }) {
 function IncomingCallCard({ name, onAccept, onDecline }) {
   return (
     <div className="fixed inset-0 z-[70] bg-black/70 flex flex-col items-center justify-center gap-6 px-8">
-      <div className="w-24 h-24 rounded-full bg-amber flex items-center justify-center "><BikeLogo size={38} className="text-ink" /></div>
+      <div className="w-24 h-24 rounded-full bg-accent flex items-center justify-center "><BikeLogo size={38} className="text-onaccent" /></div>
       <div className="text-center">
         <p className="text-white text-xl font-display font-semibold">{name || 'A rider'} is calling the group</p>
         <p className="text-white/60 text-sm mt-1">Ride walkie-talkie</p>

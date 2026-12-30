@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Capacitor } from '@capacitor/core'
 import { useAuth } from '../context/AuthContext'
 import { useSafety } from '../context/SafetyContext'
 import { useRideSos } from '../hooks/useRideSos'
@@ -45,7 +46,7 @@ function Countdown({ state }) {
         <h1 className="text-3xl font-semibold">{crash ? 'Are you OK?' : 'Sending SOS'}</h1>
         <p className="text-white/80 mt-2 max-w-xs">
           {crash ? 'It looks like you crashed. ' : ''}
-          {names ? `Your location goes to ${names} in` : 'No emergency contacts are saved. SOS starts in'}
+          {names ? `${state.willText ? `Your location is texted to ${names}` : `A message to ${names} opens`}${state.willCall ? `, then ${state.recipients[0].name} is called` : ''}` : 'No emergency contacts are saved.'}
         </p>
         <p className="font-display font-semibold tabular-nums my-6" style={{ fontSize: 112, lineHeight: 1 }} aria-live="polite">{left}</p>
       </div>
@@ -67,15 +68,26 @@ const DETAILS = {
   sending: 'If there is no signal, the app keeps trying for about 10 minutes.',
   sent: 'Stay where you are if it is safe. Keep your phone on so people can call you.',
   failed: 'Open your messages app to send it, or call for help.',
-  manual: 'The app cannot send texts by itself here. The message is ready in your messages app.',
+  manual: 'The message is ready in your messages app. Tap Send there.',
 }
 const STATUS = { sending: 'Sending…', sent: 'Sent', failed: 'Not sent' }
+
+let openedFor = '' // the SOS whose message was opened, so it only happens once
 
 function Progress({ state, rideCount }) {
   const { phase, recipients, location, safeSent } = state
   const unsent = recipients.filter((r) => r.status === 'failed')
   const offerManual = !safeSent && unsent.length > 0 && Boolean(state.message)
   const alerted = recipients.some((r) => r.status !== 'failed')
+  const first = recipients[0]
+  const messages = smsLink(unsent.map((r) => r.phone), state.message)
+
+  // Where the app can't text by itself, at least save the rider a tap.
+  useEffect(() => {
+    if (phase !== 'manual' || !offerManual || !Capacitor.isNativePlatform() || openedFor === state.sosId) return
+    openedFor = state.sosId
+    window.location.href = messages
+  }, [phase, offerManual, state.sosId, messages])
 
   return (
     <Screen tone={safeSent ? 'bg-green-800' : 'bg-red-700'}>
@@ -83,12 +95,20 @@ function Progress({ state, rideCount }) {
       <p className="text-white/80 mt-2">
         {safeSent ? 'Anyone who was alerted is being told that you are safe.' : DETAILS[phase]}
       </p>
+      {!safeSent && state.willCall && (
+        <p role="status" className="mt-3 font-semibold">
+          {{ calling: `Calling ${first?.name} on speaker`, failed: `Could not call ${first?.name}. Tap below to call.` }[state.callStatus] || `Calling ${first?.name} next`}
+        </p>
+      )}
 
       {!safeSent && (
         <a href="tel:112" className={`${bigButton} bg-white text-red-700 mt-6 block`}>Call 112</a>
       )}
+      {!safeSent && first && (
+        <a href={`tel:${first.phone}`} className={`${bigButton} bg-white/15 mt-3 block`}>Call {first.name}</a>
+      )}
       {offerManual && (
-        <a href={smsLink(unsent.map((r) => r.phone), state.message)} className={`${bigButton} bg-white/15 mt-3 block`}>
+        <a href={messages} className={`${bigButton} bg-white/15 mt-3 block`}>
           Open messages app
         </a>
       )}

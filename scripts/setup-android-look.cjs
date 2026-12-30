@@ -18,7 +18,7 @@ const root = path.join(__dirname, '..');
 const android = path.join(root, 'android');
 const res = path.join(android, 'app', 'src', 'main', 'res');
 
-const BACKGROUND = '#0A0A0C';
+const BACKGROUND = '#000000';
 const DENSITIES = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
 const LAYER_DP = 108;
 const SAFE_RADIUS_DP = 33;

@@ -20,7 +20,7 @@ export default function ConfirmDialog({ title, message, confirmLabel = 'Delete',
           <button
             onClick={onConfirm}
             disabled={busy}
-            className={`tap flex-1 rounded-lg py-3 font-semibold disabled:opacity-60 ${danger ? 'bg-red-600 text-white' : 'bg-amber text-ink'}`}
+            className={`tap flex-1 rounded-lg py-3 font-semibold disabled:opacity-60 ${danger ? 'bg-red-600 text-white' : 'bg-accent text-onaccent'}`}
           >
             {busy ? busyLabel : confirmLabel}
           </button>

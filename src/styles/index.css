@@ -2,26 +2,35 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Black, white and the logo's orange. Black is the app's own look; light is
+   there for riders who switch to it, with the same black bar on top. */
 :root {
-  --ground: 233 235 236;
+  --ground: 240 240 241;
   --panel: 255 255 255;
-  --line: 218 221 223;
-  --fg: 27 29 32;
-  --muted: 88 94 101;
-  --link: 134 80 0;
-  --alert: 179 38 30;
-  --ok: 27 104 68;
+  --line: 219 219 222;
+  --fg: 15 15 17;
+  --muted: 92 92 98;
+  --link: 148 84 0;
+  --alert: 183 28 28;
+  --ok: 17 104 72;
+  --accent: 255 167 0;
+  --onaccent: 0 0 0;
+  --bar: 0 0 0;
+  --barfg: 255 255 255;
+  --barlink: 255 167 0;
+  --baralert: 255 138 128;
+  --wheel: 34 34 37;
 }
 
 .dark {
-  --ground: 22 24 27;
-  --panel: 34 37 41;
-  --line: 54 58 63;
-  --fg: 241 242 243;
-  --muted: 166 172 178;
-  --link: 242 169 59;
+  --ground: 0 0 0;
+  --panel: 24 24 27;
+  --line: 50 50 55;
+  --fg: 255 255 255;
+  --muted: 172 172 179;
+  --link: 255 167 0;
   --alert: 255 138 128;
-  --ok: 116 201 157;
+  --ok: 116 208 162;
 }
 
 html, body, #root {
@@ -46,6 +55,14 @@ button { font-stretch: inherit; }
 
 :focus-visible { outline: 2px solid rgb(var(--link)); outline-offset: 2px; }
 
+/* Inside the bar, links and errors need colours that read on it. */
+.bar {
+  --link: var(--barlink);
+  --alert: var(--baralert);
+  background: rgb(var(--bar));
+  color: rgb(var(--barfg));
+}
+
 @layer components {
   .tap { @apply active:opacity-60 transition-opacity duration-100; }
 
@@ -57,7 +74,7 @@ button { font-stretch: inherit; }
       placeholder:text-muted/70 outline-none focus:border-fg focus:ring-1 focus:ring-fg;
   }
 
-  .btn-primary { @apply w-full rounded-lg bg-amber text-ink font-semibold py-3.5 text-center tap disabled:opacity-50; }
+  .btn-primary { @apply w-full rounded-lg bg-accent text-onaccent font-semibold py-3.5 text-center tap disabled:opacity-50; }
   .btn-dark { @apply w-full rounded-lg bg-fg text-ground font-semibold py-3.5 text-center tap; }
 
   .card { @apply bg-panel rounded-xl; }

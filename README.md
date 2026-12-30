@@ -31,7 +31,7 @@ Know My Bike is a motorcycle app for Indian riders. It keeps your fuel, service,
 
 ## Help when you need it
 
-- **SOS.** One tap gets a text ready with your location, addressed to the people you trust. You just press Send. It needs phone signal, but no mobile data.
+- **SOS.** Tap once and you have three seconds to cancel. Then a text with your location opens, addressed to the people you trust, and on Android the app rings your first contact on speaker. It needs phone signal, but no mobile data.
 - **Your group knows too.** Riders in your active ride see your SOS and your location if they have the app open.
 - **Call 112** straight from the SOS screen.
 
@@ -42,7 +42,7 @@ Coming later on Android: crash detection, and SOS texts that send themselves. SO
 - **A GPS speedometer** with a big, clear dial, top speed and trip distance.
 - **An odometer that keeps up**, using your fuel fills, your own readings and your GPS rides.
 - **As many bikes as you own**, each with its own logbook.
-- **Dark mode** for night rides.
+- **A black look** that is easy on the eyes at night, with a light mode for bright sun.
 
 ## Private by default
 

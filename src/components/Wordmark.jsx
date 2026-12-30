@@ -1,11 +1,4 @@
-// Wordmark-only brand mark — "Know My" in ink/white, "Bike" in amber —
-// matching the direction approved for the app. Used on auth + splash
-// screens instead of the icon mark.
-export default function Wordmark({ size = 32, className = '' }) {
-  return (
-    <div className={`font-display font-semibold leading-none ${className}`} style={{ fontSize: size }}>
-      <span>Know My </span>
-      <span className="text-link">Bike</span>
-    </div>
-  )
+/** The logo's lettering on one line, for black bars. The white words vanish on a light page. */
+export default function Wordmark({ height = 26, className = '' }) {
+  return <img src="/logo-line.png" alt="Know My Bike" height={height} style={{ height }} className={`w-auto ${className}`} />
 }
