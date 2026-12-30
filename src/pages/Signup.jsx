@@ -15,6 +15,7 @@ export default function Signup() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(false)
+  const [exists, setExists] = useState(false)
 
   // Surface Google/OAuth failures reported by Supabase after the redirect
   // back (e.g. "redirect URL not allowed") instead of failing silently.
@@ -27,13 +28,14 @@ export default function Signup() {
 
   const submit = async (e) => {
     e.preventDefault()
-    setError('')
+    setError(''); setExists(false)
     const problem = passwordProblem(password, confirm)
     if (problem) return setError(problem)
     setBusy(true)
-    const { error, data } = await signUpWithEmail({ email, password, username })
+    const { error, data, alreadyRegistered } = await signUpWithEmail({ email, password, username })
     setBusy(false)
     if (error) return setError(error.message)
+    if (alreadyRegistered) return setExists(true)
     if (data?.session) navigate('/onboarding')
     else setDone(true)
   }
@@ -43,7 +45,7 @@ export default function Signup() {
       <div className="min-h-screen flex flex-col items-center justify-center text-center px-8 bg-bg-light dark:bg-bg-dark text-ink dark:text-white">
         <MailIcon size={36} className="text-amber mb-4" />
         <h1 className="text-2xl font-display font-extrabold mb-2">Confirm your email</h1>
-        <p className="text-ink/50 dark:text-white/50 mb-8">We sent a confirmation link to {email}. Verify it, then log in.</p>
+        <p className="text-ink/50 dark:text-white/50 mb-8">We sent a confirmation link to {email}. Verify it, then log in. If you can't find it, check your spam folder.</p>
         <Link to="/login" className="btn-primary inline-block max-w-xs">Back to login</Link>
       </div>
     )
@@ -63,6 +65,13 @@ export default function Signup() {
           <input className="input" type="password" placeholder="Confirm password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
 
           {error && <p className="text-sm text-red-500">{error}</p>}
+          {exists && (
+            <p className="text-sm text-red-500">
+              This email already has an account, so we didn't send a new email.{' '}
+              <Link to="/login" className="font-semibold underline">Log in</Link> or{' '}
+              <Link to="/forgot-password" className="font-semibold underline">reset your password</Link>.
+            </p>
+          )}
 
           <button className="btn-primary mt-2" disabled={busy}>{busy ? 'Creating account…' : 'Create account'}</button>
         </form>
