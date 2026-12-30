@@ -1,9 +1,9 @@
-import { registerPlugin, WebPlugin } from '@capacitor/core'
+import { Capacitor, registerPlugin, WebPlugin } from '@capacitor/core'
 
 // SOS and crash detection. On Android the work is done by our own plugin in
 // plugins/ride-safety, so it carries on with the screen off and without
-// internet. In a browser there is no way to send a text or watch for a crash,
-// so SafetyWeb below only runs the countdown and then hands over to the
+// internet. A browser can't send a text or watch for a crash, and iPhones never
+// let an app send a text by itself, so there SafetyWeb below only runs the countdown and then hands over to the
 // phone's messages app.
 
 export const MAX_CONTACTS = 5
@@ -31,6 +31,10 @@ export function mapsLink(lat, lng) {
 }
 
 export function smsLink(phones, body) {
+  // iPhones have their own way to name several people.
+  if (Capacitor.getPlatform() === 'ios') {
+    return `sms:/open?addresses=${phones.map(encodeURIComponent).join(',')}&body=${encodeURIComponent(body)}`
+  }
   return `sms:${phones.join(',')}?body=${encodeURIComponent(body)}`
 }
 
@@ -115,7 +119,8 @@ class SafetyWeb extends WebPlugin {
 
 // One shared instance. Given a function, Capacitor can build several at once
 // when the first calls overlap, and they would not see each other's state.
-export const RideSafety = registerPlugin('RideSafety', { web: new SafetyWeb() })
+const fallback = new SafetyWeb()
+export const RideSafety = registerPlugin('RideSafety', { web: fallback, ios: fallback })
 
 // ---- Settings, kept on this phone so they work with no internet ----
 

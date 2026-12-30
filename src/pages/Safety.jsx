@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { Capacitor } from '@capacitor/core'
 import { useSafety } from '../context/SafetyContext'
 import { useSosTap } from '../components/SosButton.jsx'
 import { MAX_CONTACTS, RideSafety, SENSITIVITY, cleanPhone, samePhone } from '../lib/safety'
@@ -31,7 +32,9 @@ export default function Safety() {
 
       {!status.native && (
         <p className="card p-4 mb-6 text-sm">
-          You're using the website. SOS here opens your messages app with the text ready to send. Automatic texts and crash detection need the Android app.
+          {Capacitor.getPlatform() === 'ios'
+            ? "iPhones don't let apps send texts by themselves. SOS opens Messages with the text ready, and you tap Send. Crash detection is only on Android."
+            : "You're using the website. SOS here opens your messages app with the text ready to send. Automatic texts and crash detection need the Android app."}
         </p>
       )}
 
