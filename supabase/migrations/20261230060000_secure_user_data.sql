@@ -31,7 +31,7 @@ begin
     where p.pronamespace = 'public'::regnamespace
       and p.proname in (
         'handle_new_user', 'gen_invite_code', 'calc_fuel_mileage', 'recompute_bike_fuel_stats',
-        'trg_recompute_fuel_stats', 'bump_bike_odometer_for_trip', 'add_owner_as_rider', 'set_logged_by',
+        'trg_recompute_fuel_stats', 'bump_bike_odometer_for_trip', 'add_owner_as_rider', 'set_logged_by', 'prepare_ride_expense',
         'rls_auto_enable', 'my_bike_ids', 'my_ride_ids', 'my_joined_ride_ids'
       )
   loop
@@ -181,7 +181,7 @@ create policy "Riders manage their own bike photos" on storage.objects
 
 update storage.buckets
   set file_size_limit = 10485760,
-      allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif']
+      allowed_mime_types = array['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/heic', 'image/heif']
   where id in ('bike-photos', 'vault-files');
 
 -- 9. Indexes the access rules and lists rely on --------------------------------------------------
