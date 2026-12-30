@@ -2,11 +2,12 @@ name: iPhone simulator test
 on:
   push:
     branches: [claude/ios-app-simulator-test]
+concurrency: { group: ios-sim, cancel-in-progress: true }
 permissions:
   contents: write
 jobs:
   sim:
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
