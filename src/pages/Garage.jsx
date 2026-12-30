@@ -1,9 +1,12 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Capacitor } from '@capacitor/core'
 import { useAuth } from '../context/AuthContext'
 import { useBikes } from '../context/BikeContext'
 import { useTable } from '../hooks/useTable'
 import { SosHeaderButton } from '../components/SosButton.jsx'
+import { useSafety } from '../context/SafetyContext'
+import { RideSafety } from '../lib/safety'
 import Logo from '../components/Logo.jsx'
 import Sheet from '../components/Sheet.jsx'
 import BikeHeroCard from '../components/BikeHeroCard.jsx'
@@ -110,6 +113,7 @@ export default function Garage() {
         </button>
       </div>
 
+      <SosWarning />
       <BikeInvites />
 
       <BikeHeroCard bike={activeBike} mileage={mileage} onOdometer={() => setModal('odometer')} onMileage={() => setModal('mileage')} />
@@ -275,6 +279,28 @@ export default function Garage() {
         </Sheet>
       )}
     </div>
+  )
+}
+
+/** Says so before a ride, not during an SOS, when texts can't go out by themselves. */
+function SosWarning() {
+  const { settings } = useSafety()
+  const [status, setStatus] = useState(null)
+  const hasContacts = Boolean(settings?.contacts.length)
+  useEffect(() => {
+    const refresh = () => RideSafety.getStatus().then(setStatus).catch(() => {})
+    refresh()
+    document.addEventListener('visibilitychange', refresh) // back from the phone's settings
+    return () => document.removeEventListener('visibilitychange', refresh)
+  }, [])
+  if (!Capacitor.isNativePlatform() || !settings || !status) return null
+  const blocked = status.autoSms ? !status.sms : status.iphoneText?.state === 'ask'
+  if (hasContacts && !blocked) return null
+  return (
+    <Link to="/safety" className="tap flex items-center gap-3 rounded-2xl bg-red-600 text-white px-4 py-3.5 mb-4">
+      <span className="flex-1 font-semibold text-sm">{hasContacts ? "SOS can't text by itself yet. Tap to allow it." : 'SOS has nobody to alert yet. Tap to add a contact.'}</span>
+      <ChevronIcon />
+    </Link>
   )
 }
 
